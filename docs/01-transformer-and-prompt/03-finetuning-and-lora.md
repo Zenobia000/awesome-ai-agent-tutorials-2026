@@ -72,6 +72,20 @@ flowchart LR
 
 一個 Linear 層做的事是 `h = W·x`，W 是 d_out × d_in 的大矩陣。微調等於要找一個改變量 ΔW，讓 `h = (W + ΔW)·x`。**LoRA**（Low-Rank Adaptation）的假設是：微調需要的 ΔW 是低秩的。新任務和原本的能力只差少數幾個方向，不需要重寫整個矩陣。所以它不直接學 ΔW，而是把 ΔW 拆成兩個細長矩陣相乘：A 是 r × d_in（先把輸入壓到 r 維），B 是 d_out × r（再展開回來），r 遠小於 d。
 
+這裡的「秩」（rank）是一個矩陣裡**線性獨立的方向有幾個**，也就是它到底提供幾種不重複的變化。看兩個同樣 2 × 2 的矩陣：
+
+```
+[1 2]      第二列是第一列的 2 倍，沒帶來新資訊     → rank = 1
+[2 4]
+
+[1 2]      兩列方向不同，誰也不是誰的倍數         → rank = 2
+[3 4]
+```
+
+幾何上，rank = 1 的矩陣不管輸入什麼，輸出都落在同一條直線上；rank = 2 能鋪滿一個平面；rank = 3 才能填滿三維空間。所以**矩陣的形狀決定能放多少個數字，秩決定這些數字實際撐開幾個方向**，重複的資訊不會讓秩變大。
+
+套回 LoRA：W 是 4096 × 4096，ΔW = B·A，B 是 4096 × 8、A 是 8 × 4096。乘出來的 ΔW 形狀和 W 一樣是 4096 × 4096，但每一欄都只是 B 那 8 欄的線性組合，秩最多是 8。注意「r = 8」不是只改 8 個權重，ΔW 裡 1,600 多萬個數字全都會變；被限制的是**它們只能沿 8 個方向一起變**。LoRA 的賭注就在這裡：預訓練模型已經懂很多，適應新任務只需要沿少數幾個方向推一把。r 越小參數越少、修正越受限；r 越大越能表達複雜的改變，成本也越高。
+
 **圖 3-3　W 凍結不動，旁邊加兩個細長矩陣 B 與 A，它們相乘得到和 W 同形狀的 ΔW**
 
 ![左邊灰色 d×d 大方陣 W 帶鎖頭表示凍結；加上朱紅色細長的 B（d×r，初值 0）乘以扁長的 A（r×d）；下方兩條長度對照：全量 d×d 很長，LoRA r×(d+d) 很短](../../modules/module-06-lora/images/lora_matrices.jpg)
@@ -110,7 +124,13 @@ flowchart LR
 
 第二，**r（rank）決定容量**。旁路最多只能表達秩為 r 的改變；如果任務需要的改變超過 r，loss 會卡在一個降不下去的高度，這不是訓練不夠久，是裝不下。r 就是旁路的容量旋鈕。
 
-第三，**alpha / r 是縮放係數**。換 r 的時候，旁路輸出的量級不會跟著亂跳，學習率不用重調。常見起點是 r = 8、alpha = 16（scaling = 2）；LLaMA-Factory 的 `lora_rank` 預設 8，`lora_alpha` 文件註明一般取 rank × 2。但這不是所有工具的預設：Hugging Face PEFT 的 `LoraConfig` 預設是 r = 8、`lora_alpha` = 8，Unsloth 則建議 r = 16 或 32、alpha 取 r 或 2r。alpha = 2r 是經驗起點，不是定律。
+第三，**alpha / r 是縮放係數，物理上就是旁路的音量旋鈕**。合併時的式子 `W' = W + (alpha / r)·B·A`（見 3.9）說得最直白：學到的修正量 B·A 要「打幾折、或放大幾倍」疊回原權重，就由 alpha / r 決定。
+
+為什麼要除以 r？把旁路拆開看，`B·A·x` 等於 r 條路的總和：每條路是 A 的一列先和 x 內積，得到一個數，再乘上 B 的一欄。r 從 8 調到 64，等於並聯的路變成 8 倍，在每條路的量級差不多時，加總起來的輸出就跟著變大，原本調好的學習率就不再適用。除以 r 讓每條路的貢獻取平均，換 r 時旁路總音量大致不變；剩下的 alpha 就是你真正在調的增益。實務上 alpha 和學習率的作用很接近：用 Adam 訓練時，每一步 A、B 的變動量主要由學習率決定，乘上 alpha / r 後才是 W 實際被推動的距離。所以 **alpha 調大，旁路更新更猛、離原模型更遠（學得多也忘得多）；調小則更保守**，這也是 3.8 處方裡過擬合時「降 alpha」的原因。
+
+這個除法有一個副作用：r 很大時 alpha / r 會把旁路壓得太小，大 r 的 LoRA 反而學得慢。rsLoRA（Kalajdzievski，2023）因此改用 alpha / √r，PEFT 的 `use_rslora=True` 就是這個選項。
+
+常見起點是 r = 8、alpha = 16（scaling = 2）；LLaMA-Factory 的 `lora_rank` 預設 8，`lora_alpha` 文件註明一般取 rank × 2。但這不是所有工具的預設：Hugging Face PEFT 的 `LoraConfig` 預設是 r = 8、`lora_alpha` = 8，Unsloth 則建議 r = 16 或 32、alpha 取 r 或 2r。alpha = 2r 是經驗起點，不是定律。
 
 ---
 
@@ -164,6 +184,10 @@ Biderman et al.（2024）〈LoRA Learns Less and Forgets Less〉則用 Llama-2-7
 ![Biderman et al. 2024 Figure 3：四個子圖（Code／Math × 繼續預訓練／指令微調），橫軸是原能力保留分數（HellaSwag、ARC-challenge、WinoGrande 三項平均），縱軸是目標領域準確率；黑線為全量微調，紫色系為 LoRA r=16、64、256](../slides/deck/assets/figures/m6/p-lora-learns-less-fig3.png)
 
 <sub>資料來源：Biderman et al.（2024）〈LoRA Learns Less and Forgets Less〉Fig. 3，arXiv:2405.09673，CC BY 4.0；原圖未改動。</sub>
+
+**怎麼讀這張圖。** 橫軸是「沒被訓練到的舊能力還剩多少」。HellaSwag（判斷句子最合理的接續）、ARC-challenge（小學程度的科學選擇題）、WinoGrande（判斷代名詞指的是誰）三項都是常識推理測驗，跟程式和數學無關，訓練資料也沒教這些；把三項準確率取平均（橫軸標籤裡的 ⅓(…)），就是一個「通用能力體溫計」。原始的 Llama-2-7B 大約落在 0.64 到 0.65，也就是每張子圖的最右邊。**點越往左，代表舊能力掉越多，也就是忘得越多**。縱軸是新任務學到多少：上排是 HumanEval（寫程式），下排是 GSM8K（小學數學應用題）。
+
+每條線是一種訓練方式，線上的點是訓練過程中的檢查點，**點越大代表訓練越久**（繼續預訓練看讀過的 token 數，指令微調看訓練輪數）。所以一條線從右下的小點出發，往哪裡走就是那個方法的性格：最理想是往正上方走（學會新東西、舊能力不掉）。黑線一路往左上衝，學得最多也忘得最多；紫色系的 LoRA 大多擠在右側，往上爬得沒那麼高，但也沒怎麼往左跑。這就是標題「學得少、忘得少」的意思，和 DL 裡的 catastrophic forgetting 是同一回事。
 
 圖裡的三組數字值得記住。**繼續預訓練、資料量大時 LoRA 落後**：用 200 億 token 的 Python 程式碼繼續預訓練後，HumanEval 全量微調是 0.263，LoRA r = 256 只有 0.224。**指令微調要 r 夠大才追得上**：最好的一輪 r = 256 是 0.498、全量 0.497，幾乎一樣；但 r = 16 只有 0.358。**LoRA 忘得少**：指令微調到第 16 輪時，全量微調的原能力保留分數掉到 0.414，LoRA r = 16 還有 0.609。
 
@@ -428,6 +452,7 @@ flowchart LR
 - Hu et al.（2021）〈LoRA: Low-Rank Adaptation of Large Language Models〉，arXiv:2106.09685
 - Dettmers et al.（2023）〈QLoRA: Efficient Finetuning of Quantized LLMs〉，arXiv:2305.14314
 - Biderman et al.（2024）〈LoRA Learns Less and Forgets Less〉，arXiv:2405.09673
+- Kalajdzievski（2023）〈A Rank Stabilization Scaling Factor for Fine-Tuning with LoRA〉（rsLoRA），arXiv:2312.03732
 - Thinking Machines（2025）〈LoRA Without Regret〉
 - Sebastian Raschka〈Finetuning Large Language Models〉〈Practical Tips for Finetuning LLMs Using LoRA〉
 - OpenAI〈Optimizing LLM Accuracy〉；Hugging Face PEFT〈LoRA conceptual guide〉與 Transformers〈Chat templates〉文件
