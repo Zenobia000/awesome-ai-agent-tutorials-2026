@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>萃取與 NQ1D 的實測</title>
+<link rel="stylesheet" href="../assets/base.css"><script src="../assets/vendor/rough.js"></script><script src="../assets/draw.js"></script>
+<style>
+#ch{position:absolute;left:110px;top:262px;width:1130px;height:590px}
+#ch text{font-family:"Huninn","Noto Sans CJK TC",sans-serif}
+.rc{position:absolute;left:1300px;width:510px;font-size:26px;line-height:1.5}
+.rc .k{font-size:24px;color:var(--muted)}
+.src{left:110px;top:872px;width:1700px}
+</style></head><body><div class="slide">
+  <h1>怎麼接，結果差很多</h1>
+  <p class="lead">同一批索引卡、同一份 38 題題庫：問題混進同池變差，三路 RRF 才超過所有基線。</p>
+
+  <svg id="ch" viewBox="0 0 1130 590" width="1130" height="590"></svg>
+
+  <div class="rc" style="top:270px"><div class="k">先做哪一步</div>先做<span class="ind">合併 markdown</span>：向量數不變，BM25 也受益。語意題還有漏，再加問題那一路。</div>
+  <div class="rc" style="top:470px"><div class="k">成本在離線</div>每節一次 LLM 呼叫，約 2 秒；文件一改就要重萃取。線上每題約 13 → 28 毫秒。</div>
+  <div class="rc" style="top:670px"><div class="k">別過度解讀</div>38 題裡差 0.03 就是一題；組合技是比過多種接法後挑的，請用自己的題庫重跑。</div>
+
+  <div class="src">本課實測：模組三 09_semantic_extraction_nq1d.ipynb Step 6；萃取用本機 qwen2.5:3b，embedding 用 bge-m3，海風科技 30 份文件、113 個小節，38 題題庫（23 題關鍵字、15 題語意）。</div>
+  <div class="read"><em>怎麼讀：</em>虛線是只放原文的基線；朱紅柱跌破基線，靛藍柱是最後採用的接法。柱下的灰字是向量數。</div>
+</div><svg class="rough" id="r" width="1920" height="1080"></svg>
+<script>const D=Draw('r');
+D.rect(110,262,1130,590,'#fbf9f4',{fillStyle:'solid',stroke:D.C.grey,strokeWidth:2.5});
+D.rect(1280,262,530,590,'#fbf9f4',{fillStyle:'solid',stroke:D.C.grey,strokeWidth:2.5});
+const NS='http://www.w3.org/2000/svg',ch=document.getElementById('ch');
+const mk=(tag,a,t)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;ch.appendChild(e);return e;};
+const L=96,BASE=400,H=300,VMIN=0.7,VMAX=1.0,Y=v=>BASE-(v-VMIN)/(VMAX-VMIN)*H;
+mk('text',{x:40,y:40,'font-size':26,fill:'#1b1b1b'},'Hit@1（第一名就是正確文件的比例）');
+[0.7,0.8,0.9,1.0].forEach(v=>{if(v>VMIN)mk('line',{x1:L,y1:Y(v),x2:1090,y2:Y(v),stroke:'#ddd7c8','stroke-width':1.5});
+  mk('text',{x:L-14,y:Y(v)+8,'text-anchor':'end','font-size':24,fill:'#5b574f'},v.toFixed(1));});
+mk('line',{x1:L,y1:BASE,x2:1090,y2:BASE,stroke:'#1b1b1b','stroke-width':2.5});
+mk('line',{x1:L,y1:Y(VMAX),x2:L,y2:BASE,stroke:'#1b1b1b','stroke-width':2.5});
+const G=['#e6e1d4','#a8a296'],B=['#d9e1ee','#2b4c7e'],R=['#f7d6cf','#e0442b'];
+const bars=[
+ {v:0.89,n:['只有原文','（基線）'],c:'113',k:G},
+ {v:0.92,n:['合併','markdown'],c:'113',k:G},
+ {v:0.84,n:['問題混進','同一池'],c:'453',k:R},
+ {v:0.92,n:['BM25＋原文','兩路 RRF'],c:'113',k:G},
+ {v:0.97,n:['BM25md＋合併','＋問題 三路'],c:'453',k:B}];
+const BW=130,GAP=196,X0=L+48;
+mk('line',{x1:X0-20,y1:Y(0.89),x2:X0+4*GAP+BW+20,y2:Y(0.89),stroke:'#a8a296','stroke-width':2,'stroke-dasharray':'8 8'});
+bars.forEach((b,i)=>{const x=X0+i*GAP,cx=x+BW/2;
+  mk('rect',{x,y:Y(b.v),width:BW,height:BASE-Y(b.v),fill:b.k[0],stroke:b.k[1],'stroke-width':3});
+  mk('text',{x:cx,y:Y(b.v)-14,'text-anchor':'middle','font-size':34,fill:b.k===G?'#1b1b1b':b.k[1]},b.v.toFixed(2));
+  mk('text',{x:cx,y:BASE+36,'text-anchor':'middle','font-size':24,fill:'#1b1b1b'},b.n[0]);
+  mk('text',{x:cx,y:BASE+66,'text-anchor':'middle','font-size':24,fill:'#1b1b1b'},b.n[1]);
+  mk('text',{x:cx,y:BASE+106,'text-anchor':'middle','font-size':24,fill:'#5b574f'},b.c+' 個向量');
+});
+mk('text',{x:X0+4*GAP+BW+24,y:Y(0.89)+8,'font-size':22,fill:'#5b574f'},'基線');
+</script></body></html>

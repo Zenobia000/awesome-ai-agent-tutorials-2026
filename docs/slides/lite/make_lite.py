@@ -20,7 +20,8 @@ PAGES = """
 099z-m1-prelude 100a-what-is-llm 100b-self-supervised 100c-paradigm-shift 102-tokenize 106-next-token
 107a-hallucination 113-no-memory 115-open-vs-api
 199z-m2-prelude 200a-what-is-prompt 202-prompt-anatomy 203-few-shot 208-structured-ladder 206-injection
-299z-m3-prelude 300a-what-is-rag 303-two-pipelines 304-fixed-chunk 308-bm25-vs-dense 3115-rerank-funnel 3035-three-pains
+299z-m3-prelude 300a-what-is-rag 303-two-pipelines 304-fixed-chunk 308-bm25-vs-dense 3115-rerank-funnel 3135-extract-nq1d
+3136-pattern-collision 3035-three-pains
 399z-m4-prelude 400a-what-is-kg 402-why-graph 403-entity-relation
 499z-m5-prelude 502-real-trace 503-react-loop 504-workflow-vs-agent 520-harness 525-skills 521-subagent-as-tool
 526-when-split 513-hitl 527-workflow-shell 553-lab5c
@@ -49,6 +50,17 @@ PER_PAGE = {
     "106-next-token": [("分佈變尖或變平（下一頁）", "分佈變尖或變平")],
     "115-open-vs-api": [("本課 Lab 1 兩邊都接：本地 Ollama 為主，雲端 API 備援。",
                          "兩邊都能走 OpenAI 相容介面，換 base_url 就能切換。")],
+    "3135-extract-nq1d": [("<title>組合技：語意萃取接 NQ1D</title>", "<title>一份文件多開幾個入口</title>"),
+                          ("<h1>組合技：語意萃取接 NQ1D</h1>", "<h1>一份文件，多開幾個搜尋入口</h1>"),
+                          ('<p class="lead">LLM 替每一節寫索引卡，卡片分兩路進索引，三路 RRF 合併，最後回傳原文。</p>',
+                           '<p class="lead">LLM 先替每一節寫一張索引卡（摘要、重點、可能被問的問題），卡片分兩路進索引，合併名次後回傳原文。</p>'),
+                          ("Pydantic 定欄位", "欄位固定"),
+                          ("三路<br>RRF", "合併<br>名次"),
+                          ("依 parent 去重<br>回傳", "同一節只回一次<br>回傳"),
+                          ("這裡是同一份文件多寫幾個入口，用 RRF 合併名次。", "這裡是同一份文件多寫幾個入口，最後合併名次。")],
+    "3136-pattern-collision": [("<title>NQ1D 的陷阱：句型撞車</title>", "<title>陷阱：句型撞車</title>"),
+                               ("數字是 cosine 距離，越小越像。", "數字是向量距離，越小越像。"),
+                               ('另開一路，用 RRF 合併</span>', '另開一路，最後再合併名次</span>')],
     "513-hitl": [("恢復時 node 從頭重跑，<br>Lab 5-B 程式頁詳述", "恢復時 node 從頭重跑")],
     "526-when-split": [("對回「多 agent 的 token 代價」那頁：每多一個 agent，帳單就多一截。",
                         "每多一個 agent，token 帳單就多一截。")],

@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>組合技：語意萃取接 NQ1D</title>
+<link rel="stylesheet" href="../assets/base.css"><script src="../assets/vendor/rough.js"></script><script src="../assets/draw.js"></script>
+<style>
+.bx{position:absolute;text-align:center;font-size:26px;line-height:1.3;display:flex;align-items:center;justify-content:center}
+.card{position:absolute;left:640px;top:318px;width:270px;font-size:24px;line-height:1.55}
+.card .h{font-size:28px;margin-bottom:6px}
+.warn{position:absolute;left:110px;top:690px;width:780px;font-size:26px;line-height:1.5;padding:16px 24px}
+.warn .k{color:var(--ver)}
+.bridge.inline{padding:14px 26px}
+</style></head><body><div class="slide">
+  <h1>組合技：語意萃取接 NQ1D</h1>
+  <p class="lead">LLM 替每一節寫索引卡，卡片分兩路進索引，三路 RRF 合併，最後回傳原文。</p>
+
+  <div class="bx" style="left:110px;top:400px;width:220px;height:130px">小節原文</div>
+  <div class="bx" style="left:425px;top:395px;width:140px;height:140px;font-size:28px">LLM<br>萃取</div>
+  <div class="card"><div class="h">索引卡</div>主題・摘要・重點<br>What・Why・How<br>3 個可能的問題<div class="mut" style="margin-top:6px">Pydantic 定欄位</div></div>
+
+  <div class="bx" style="left:985px;top:300px;width:290px;height:96px">原文＋卡片<br>合併 markdown</div>
+  <div class="bx" style="left:985px;top:530px;width:290px;height:96px"><div>每個問題一個向量<br><span class="mut" style="font-size:24px">前面補文件標題</span></div></div>
+
+  <div class="bx" style="left:1345px;top:258px;width:170px;height:66px">BM25</div>
+  <div class="bx" style="left:1345px;top:368px;width:170px;height:66px">向量</div>
+  <div class="bx" style="left:1345px;top:545px;width:170px;height:66px">問題向量</div>
+
+  <div class="bx" style="left:1600px;top:380px;width:150px;height:150px;font-size:26px">三路<br>RRF</div>
+  <div class="bx" style="left:1560px;top:580px;width:250px;height:90px;font-size:26px"><div>依 parent 去重<br>回傳<b>原文</b></div></div>
+
+  <div class="warn"><span class="k">卡片只當入口，不當證據。</span>3B 模型替只寫步驟的 runbook 編出 why：「避免因磁碟空間不足導致系統運行問題」。<span class="tag">本課實測</span><br>寫錯頂多找錯文件；塞進 prompt 就變成錯的答案。</div>
+  <div class="bridge inline" style="left:960px;top:700px;width:850px"><span class="k">你已經會的</span>test-time augmentation：同一張圖做幾個視角再合併判斷。這裡是同一份文件多寫幾個入口，用 RRF 合併名次。</div>
+
+  <div class="read"><em>怎麼讀：</em>從左往右是離線建庫；卡片分上下兩條路進索引，三路在菱形合併，交給模型的永遠是最右下那格的原文。</div>
+</div><svg class="rough" id="r" width="1920" height="1080"></svg>
+<script>const D=Draw('r');
+const box=(x,y,w,h,f,st,lw)=>D.rect(x,y,w,h,f,{fillStyle:'solid',stroke:st,strokeWidth:lw||3});
+box(110,400,220,130,'#d9e1ee',D.C.ind);
+D.arrow(336,465,412,465,{strokeWidth:2.8});
+D.ci(495,465,150,'#f7d6cf',{fillStyle:'solid',stroke:D.C.ver,strokeWidth:3});
+D.arrow(575,465,628,465,{strokeWidth:2.8});
+box(625,305,300,250,'#f7e7c0','#b98a12',3.2);
+/* 卡片分兩路 */
+D.arrow(930,400,980,350,{strokeWidth:2.8});
+D.arrow(930,530,980,575,{strokeWidth:2.8});
+box(985,300,290,96,'#d9e1ee',D.C.ind);
+box(985,530,290,96,'#f7e7c0','#b98a12');
+/* 合併 → BM25、向量；問題 → 問題向量 */
+D.arrow(1280,335,1340,291,{strokeWidth:2.6});
+D.arrow(1280,362,1340,401,{strokeWidth:2.6});
+D.arrow(1280,578,1340,578,{strokeWidth:2.6});
+[[258],[368],[545]].forEach(([y],i)=>box(1345,y,170,66,i===2?'#f7e7c0':'#d9e1ee',i===2?'#b98a12':D.C.ind,2.8));
+/* 三路 → RRF */
+D.arrow(1520,291,1610,420,{strokeWidth:2.6});
+D.arrow(1520,401,1600,450,{strokeWidth:2.6});
+D.arrow(1520,578,1612,490,{strokeWidth:2.6});
+D.dia(1675,455,170,'#fbf9f4',{fillStyle:'solid',stroke:D.C.ink,strokeWidth:3});
+D.arrow(1685,543,1685,575,{strokeWidth:2.8});
+box(1560,580,250,90,'#f7d6cf',D.C.ver,3.2);
+/* 警告框 */
+box(110,690,820,150,'#fbf9f4',D.C.ver,3);
+</script></body></html>

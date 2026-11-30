@@ -41,7 +41,7 @@ flowchart BT
 
 - **動手**：每章結尾都連到對應的 notebook（`modules/module-0X-*/`）。建議讀完一章就跑該章的 Lab。
 - **Python 底子**：看不懂 `class`、`yield`、`@tool`、Pydantic 時，先讀 [python-basics](python-basics/)。
-- **上課**：[完整投影片](slides/deck/deck.pdf)（220 頁）、[精簡版](slides/lite/deck.pdf)（60 頁）。
+- **上課**：[完整投影片](slides/deck/deck.pdf)（223 頁）、[精簡版](slides/lite/deck.pdf)（62 頁）。
 
 ## 讀者假設
 
