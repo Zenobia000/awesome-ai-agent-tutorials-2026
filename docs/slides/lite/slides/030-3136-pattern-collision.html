@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>陷阱：句型撞車</title>
+<link rel="stylesheet" href="../assets/base.css"><script src="../assets/vendor/rough.js"></script><script src="../assets/draw.js"></script>
+<style>
+.q{position:absolute;left:110px;top:268px;width:1700px;font-size:30px;line-height:70px;height:70px;padding-left:26px}
+.colh{position:absolute;font-size:28px;top:372px}
+.row{position:absolute;width:760px;height:62px;font-size:26px;line-height:62px;padding-left:22px;white-space:nowrap}
+.row .d{display:inline-block;width:78px;color:var(--muted);font-family:"JetBrains Mono",monospace;font-size:24px}
+.row .s{color:var(--muted);font-size:24px}
+.fix{position:absolute;left:110px;top:740px;width:1080px;font-size:26px;line-height:1.55}
+.bridge{padding:16px 24px}
+</style></head><body><div class="slide">
+  <h1>陷阱：生成的問題靠句型撞車</h1>
+  <p class="lead">把問題和原文丟進同一個向量池，搶到第一名的是另一份文件的問題：內容無關，句型很像。</p>
+
+  <div class="q">使用者問：什麼時間可以把新版本推上正式環境？<span class="mut" style="font-size:24px;margin-left:24px">答案在「部署規範 FAQ」</span></div>
+
+  <div class="colh" style="left:110px">只放原文的向量池</div>
+  <div class="colh" style="left:1050px">原文＋生成問題同池</div>
+  <div class="row" style="left:110px;top:430px"><span class="d">0.318</span>部署規範 FAQ：什麼時候可以部署</div>
+  <div class="row" style="left:110px;top:506px"><span class="d">0.432</span>部署規範 FAQ：怎麼部署</div>
+  <div class="row" style="left:110px;top:582px"><span class="d">0.457</span>存取申請 FAQ：怎麼申請</div>
+  <div class="row" style="left:1050px;top:430px"><span class="d">0.297</span>索引更新需要多長時間？<span class="s">　搜尋服務</span></div>
+  <div class="row" style="left:1050px;top:506px"><span class="d">0.308</span>启动开发环境需要多长时间？<span class="s">　本機開發</span></div>
+  <div class="row" style="left:1050px;top:582px"><span class="d">0.318</span>部署規範 FAQ：什麼時候可以部署</div>
+  <div class="abs note" style="left:110px;top:656px">數字是向量距離，越小越像。<span class="tag">本課實測</span></div>
+
+  <div class="fix">生成的問題短、主詞少，向量被「多長時間、是什麼、怎麼辦」主導。每份文件多買幾張彩券，<b>錯的文件也多買了</b>。<br>兩個修正：每個問題<span class="ind">補上文件標題</span>；問題<span class="ind">另開一路，最後再合併名次</span>，不跟原文同池比距離。</div>
+  <div class="bridge" style="left:1250px;top:740px;width:560px"><span class="k">學過深度學習的話（可跳過）</span>偵測模型的 anchor 越多，誤報也越多，所以要 NMS 和門檻。入口越多，越需要合併的規則。</div>
+
+  <div class="read"><em>怎麼讀：</em>同一個問題，左邊第一名就是答案；右邊前兩名被兩個句型相近的生成問題搶走，正確的那一節掉到第三。</div>
+</div><svg class="rough" id="r" width="1920" height="1080"></svg>
+<script>const D=Draw('r');
+D.rect(110,268,1700,70,'#f7d6cf',{fillStyle:'solid',stroke:D.C.ver,strokeWidth:3});
+const row=(x,y,f,st)=>D.rect(x,y,760,62,f,{fillStyle:'solid',stroke:st,strokeWidth:2.6});
+row(110,430,'#f7e7c0','#b98a12');row(110,506,'#d9e1ee',D.C.ind);row(110,582,'#d9e1ee',D.C.ind);
+row(1050,430,'#fbf9f4',D.C.ver);row(1050,506,'#fbf9f4',D.C.ver);row(1050,582,'#f7e7c0','#b98a12');
+D.cross(1790,461,18);D.cross(1790,537,18);
+D.line(960,380,960,650,{stroke:D.C.grey,strokeWidth:2});
+</script></body></html>

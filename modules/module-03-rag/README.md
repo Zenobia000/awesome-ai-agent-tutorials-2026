@@ -14,8 +14,9 @@
 | `06_rag_eval.ipynb` | **Lab 3**：Hit@k、MRR、規則版與 LLM 評審的答對率、錯誤歸因，基線 vs 最佳組合 | 同上；約 5～10 分鐘 |
 | `07_llamaindex.ipynb` | 用 LlamaIndex 重組整條管線，自訂 BM25 Retriever、重排 postprocessor，對照拼裝版 | Ollama、llama-index |
 | `08_pdf_parsing.ipynb` | 選讀：雙欄交錯、表格攤平、區塊偵測；MinerU 與 olmocr 的輸出長什麼樣 | pymupdf（不下載模型） |
+| `09_semantic_extraction_nq1d.ipynb` | 選讀：LLM 語意萃取索引卡（Pydantic）、合併 markdown vs NQ1D 多向量入口、句型撞車、三路 RRF 組合技 | Ollama；預設讀 `data/section_cards.jsonl` 快取，全部重跑約 4 分鐘 |
 
-**驗證環境**（2026-11-19，8 本全部重跑通過）：Python 3.12.13、chromadb 1.5.9、llama-index-core 0.14.26、llama-index-embeddings-ollama 0.11.0、llama-index-llms-openai-like 0.9.0、sentence-transformers 6.3.0、transformers 5.23.0、torch 2.15.0、openai 3.55.1、rank-bm25 0.2.2、jieba 0.42.1、pymupdf 2.1、scikit-learn 1.9.1；Ollama `qwen2.5:3b`、`bge-m3`。
+**驗證環境**（2026-11-19，01–08 全部重跑通過；`09` 於 2026-11-30 執行）：Python 3.12.13、chromadb 1.5.9、llama-index-core 0.14.26、llama-index-embeddings-ollama 0.11.0、llama-index-llms-openai-like 0.9.0、sentence-transformers 6.3.0、transformers 5.23.0、torch 2.15.0、openai 3.55.1、rank-bm25 0.2.2、jieba 0.42.1、pymupdf 2.1、scikit-learn 1.9.1；Ollama `qwen2.5:3b`、`bge-m3`。
 
 ## 準備
 
@@ -32,6 +33,7 @@ notebook 要從本資料夾開啟（讀的是相對路徑 `data/`，並 `import 
 
 - `data/docs/`：虛構電商「海風科技」的 30 份內部技術文件（服務說明、runbook、事故回顧、FAQ、政策），含 2 份已封存的舊版說明。
   文件刻意放了大量錯誤碼、指令、版本號，讓純向量檢索有機會出錯。模組 5 與旗艦專案會沿用這份語料。
+- `data/section_cards.jsonl`：`09` 用 `qwen2.5:3b` 為 113 個小節萃取的索引卡快取（模型原始輸出，含錯誤，教材刻意保留）。
 - `data/qa.jsonl`：38 題評估題庫（`question`、`answer`、`doc_ids`、`type`）。23 題靠關鍵字、15 題靠語意。
 - `data/parser_sample/`：*Attention Is All You Need* 第 8 頁 Table 2 的 pymupdf 與 olmocr 解析結果（論文首頁聲明允許學術用途重製表格），供 `08` 對照。
 - `rag_utils.py`：前幾本做過的步驟整理成的小函式（讀文件、切塊、建 Chroma collection、BM25、RRF、評估指標、帶重試的 `ask`）。
@@ -51,4 +53,4 @@ notebook 要從本資料夾開啟（讀的是相對路徑 `data/`，並 `import 
 
 ## 對應投影片
 
-「RAG 是什麼」「搭橋：改輸入還是改權重」「RAG 離線與在線兩條鏈路」「向量空間與 metadata 過濾」「固定長度切分的截斷」「依標題切分並保留章節」「語義切分 vs 代理切分」「補背景讓檢索失敗率下降」「BM25 與向量的盲區」「混合檢索與重排」「RRF 怎麼算」「重排漏斗與模型」「雙塔與 Cross-Encoder」「父子片段：小的找、大的回」「文件轉問答：多開搜尋入口」「PDF 表格：轉成 Markdown」「Lab 3 架構」「Lab 3 切分與入庫」「Lab 3 檢索到組裝」「RAG 常見踩坑」「面試：RAG 檢索」
+「RAG 是什麼」「搭橋：改輸入還是改權重」「RAG 離線與在線兩條鏈路」「向量空間與 metadata 過濾」「固定長度切分的截斷」「依標題切分並保留章節」「語義切分 vs 代理切分」「補背景讓檢索失敗率下降」「BM25 與向量的盲區」「混合檢索與重排」「RRF 怎麼算」「重排漏斗與模型」「雙塔與 Cross-Encoder」「父子片段：小的找、大的回」「文件轉問答：多開搜尋入口」「組合技：語意萃取接 NQ1D」「NQ1D 的陷阱：句型撞車」「萃取與 NQ1D 的實測」「PDF 表格：轉成 Markdown」「Lab 3 架構」「Lab 3 切分與入庫」「Lab 3 檢索到組裝」「RAG 常見踩坑」「面試：RAG 檢索」

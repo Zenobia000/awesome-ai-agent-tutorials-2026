@@ -1,6 +1,6 @@
 # 第 5 章　檢索優化：兩路撈、依名次融合、再精排
 
-**本章結論**：關鍵字檢索（BM25）與向量檢索各有一塊看不見的地方，一方的強項正是另一方的盲區，所以正式的檢索管線一律兩路並行，用 RRF 依名次融合；這也是本課專案規則要求「任何檢索管線都要有 Dense＋Sparse 搭配 RRF 的 fallback」的原因。融合後的候選再交給 cross-encoder 精排，只讓 3–5 段進 prompt。其餘技巧（父子片段、文件轉問答、補上下文、表格轉 Markdown、檢索後自評）都在回答同一個問題：搜尋用的單位與餵給模型的單位，要不要分開。每一招都要用題庫量過才算數，本課就實測到 HyDE 讓語意題變差。
+**本章結論**：關鍵字檢索（BM25）與向量檢索各有一塊看不見的地方，一方的強項正是另一方的盲區，所以正式的檢索管線一律兩路並行，用 RRF 依名次融合；這也是本課專案規則要求「任何檢索管線都要有 Dense＋Sparse 搭配 RRF 的 fallback」的原因。融合後的候選再交給 cross-encoder 精排，只讓 3–5 段進 prompt。其餘技巧（父子片段、文件轉問答、語意萃取、補上下文、表格轉 Markdown、檢索後自評）都在回答同一個問題：搜尋用的單位與餵給模型的單位，要不要分開。LLM 生成的索引卡和問題只能當搜尋入口，命中後回傳原文；生成的問題直接混進向量池反而會搶走名次，另開一路用 RRF 合併才有效。每一招都要用題庫量過才算數，本課就實測到 HyDE 讓語意題變差。
 
 ---
 
@@ -185,6 +185,58 @@ flowchart LR
 | 文件轉問答 | 索引 | 離線為每段生成可能的問題，一起建索引 | 使用者習慣用問句搜尋 |
 | 查詢改寫 | 查詢 | LLM 把口語改成術語，多路檢索再 RRF | 使用者用語和文件用語差很多 |
 | HyDE | 查詢 | LLM 先編假答案，用假答案去檢索 | 問題很短、embedding 模型較弱 |
+| 語意萃取 × NQ1D | 索引 | LLM 為每段寫索引卡，合併成 markdown，問題另開一路，三路 RRF | 語料大、使用者問法多變，願意付離線成本 |
+
+### 組合技：語意萃取接 NQ1D，一份文件開好幾個入口
+
+企業 RAG 的建庫流水線常把兩招串起來。第一步是**語意萃取**：離線請 LLM（文件含圖時用 VLM）讀每一節，寫成一張索引卡，欄位包括主題、摘要、重點、What、Why、How，以及幾個同事可能會問的問題。第二步是 **NQ1D**（N questions to 1 document）：每個問題各存成一個向量，全部指回同一份原文。這就是文件轉問答的一般化：一份文件不只開一個搜尋入口。從 DL 的角度看，這是對**索引端**做資料增強，模型不動，每份資料多造幾個視角。
+
+技術上，萃取就是第 2 章的結構化輸出：用 Pydantic 定義欄位，交給 `parse()`。本課用 `qwen2.5:3b` 替 113 個小節做萃取，每節約 2 秒，全部約 4 分鐘。實作時踩到兩個坑。第一，Ollama 只拿 schema 約束 JSON 的形狀，**欄位的 description 模型看不到**；第一版只寫了 description，模型把 why 填成「根據原文整理」，欄位定義和一個範例必須寫進 prompt 才行。第二，原文沒寫原因時，要求填空字串，模型還是填了 56 次「無」「未指定」，要靠 validator 清掉，否則「無」這個字也會被拿去建索引。
+
+更要緊的是**萃取會編造**。一份磁碟快滿的 runbook 只寫了處理步驟，卡片的 why 卻生出「避免因磁碟空間不足導致系統運行問題」，how 還把「升級 SEV2」改寫成別的意思。所以整個設計的第一條規則是：**卡片只當搜尋入口，命中後回傳的永遠是原文**。卡片寫錯，頂多讓某一題找錯文件，題庫量得到；如果把卡片塞進 prompt 當依據，錯誤就原封不動變成答案。
+
+**圖 5-7　語意萃取接 NQ1D：卡片分兩種方式進索引，三路 RRF 合併，最後回傳原文**
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Noto Sans TC, Helvetica, Arial, sans-serif','fontSize':'15px','primaryColor':'#FFFFFF','primaryTextColor':'#051C2C','primaryBorderColor':'#051C2C','lineColor':'#7A8B99','secondaryColor':'#F0F3F7','tertiaryColor':'#F0F3F7','clusterBkg':'#F7F9FB','clusterBorder':'#C5CED6','edgeLabelBackground':'#FFFFFF','actorBkg':'#FFFFFF','actorBorder':'#051C2C','noteBkgColor':'#F0F3F7','noteBorderColor':'#C5CED6'}}}%%
+flowchart LR
+    D["小節原文"] --> X["LLM 語意萃取<br/>Pydantic 索引卡"]
+    X --> M["原文＋卡片<br/>合併 markdown"]
+    X --> Q["N 個問題<br/>各補文件標題"]
+    M --> B["BM25"]
+    M --> V["向量<br/>一節一個"]
+    Q --> QV["向量<br/>parent 指回原文"]
+    B --> R["三路 RRF<br/>依 parent 去重"]
+    V --> R
+    QV --> R
+    R --> O["回傳原文<br/>不回傳卡片"]
+    classDef accent fill:#2251FF,stroke:#2251FF,color:#FFFFFF
+    classDef muted fill:#F0F3F7,stroke:#C5CED6,color:#5B6B79
+    class X,R accent
+    class O muted
+```
+
+<sub>資料來源：本課整理；依 `modules/module-03-rag/09_semantic_extraction_nq1d.ipynb` 的實作繪製。</sub>
+
+卡片怎麼接進索引，結果差很多。本課用同一份 38 題題庫比了幾種接法：
+
+| 接法 | 向量數 | Hit@1 | 語意題 Hit@1 |
+|---|---|---|---|
+| 只有原文（基線） | 113 | 0.89 | 1.00 |
+| 原文＋卡片合併成一份 markdown | 113 | 0.92 | 0.93 |
+| 原文和問題混在同一個向量池 | 453 | 0.84 | 0.80 |
+| BM25＋向量（原文），兩路 RRF | 113 | 0.92 | 0.87 |
+| **BM25（合併）＋向量（合併）＋問題（補標題），三路 RRF** | 453 | **0.97** | **1.00** |
+
+<sub>資料來源：本課實測，`modules/module-03-rag/09_semantic_extraction_nq1d.ipynb` Step 6；萃取用本機 `qwen2.5:3b`，embedding 用 bge-m3。</sub>
+
+**把問題直接混進原文的向量池，結果反而變差**，看排錯的題目就懂。問「什麼時間可以把新版本推上正式環境」，搶到第一名的是搜尋服務那份文件生成的「索引更新需要多長時間？」：內容無關，句型很像。問「主機日誌把硬碟塞滿了，可以直接刪嗎」，搶走第一名的是資料保存政策的「主機上的應用日誌多久會被清除？」。生成的問題很短、主詞很少，向量被「是什麼、多久、怎麼辦」這類句型主導。取最高分的多向量檢索等於每份文件多買了幾張彩券，**正確的文件多買了，錯誤的文件也多買了**。它也有贏的時候：「TP-4021 是什麼錯誤」在原文裡只是錯誤碼表的一列，整張表的向量被其他代碼稀釋；生成的「TP-4021 如何處理？」又短又專一，直接命中。
+
+兩個修正讓好處留下、壞處擋掉。**一是每個問題前面補上文件標題**，讓它帶著主詞，和 5.5 的補上下文是同一招。**二是問題另開一路，用 RRF 和其他檢索合併**，不跟原文擠在同一個池子比距離；RRF 只看名次，問題那一路失準時，另外兩路撐得住。合併 markdown 則是最划算的一步：向量數不變，卡片把錯誤碼和重點又寫了一次，BM25 也跟著受益。
+
+成本集中在離線：每節一次 LLM 呼叫，文件一改就要重新萃取，向量數隨入口數倍增。線上的代價很小，HNSW 查詢成本約隨 log N 成長，多的是「多跑一路再做一次 RRF」，本課每題從約 13 毫秒變成 28 毫秒。至於要不要把 What、Why、How 各自拆成一個向量，道理和問題一樣：入口越短越容易撞句型，先合併、題庫顯示有漏再拆。
+
+讀這些數字要記得兩件事。38 題裡 Hit@1 差 0.03 就是一題，0.97 和 0.92 的差距是兩題；而且組合技是比過多種接法後挑出來的，挑選本身帶有偏差。務實的順序是：先做合併 markdown 加 BM25，題庫顯示語意題還有漏，再加問題那一路；換到你的語料，用你的題庫重跑一次這張表。
 
 ---
 
@@ -192,7 +244,7 @@ flowchart LR
 
 Contextual retrieval 是 Anthropic 2024 年 9 月提出的做法，問題講得很具體：一個片段寫著「營收比上一季成長」，只看這句不知道是哪家公司、哪一季。解法是在建索引前，用 LLM 讀整份文件加上這個片段，為片段寫 50–100 token 的情境前綴（「這段來自 ACME 公司 Q2 財報的營收一節」），把前綴和片段拼起來，同時送進向量索引和 BM25 索引。
 
-**圖 5-7　每多疊一層，Top-20 檢索失敗率就再降一截**
+**圖 5-8　每多疊一層，Top-20 檢索失敗率就再降一截**
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'fontFamily':'Noto Sans TC, Helvetica, Arial, sans-serif','fontSize':'15px','primaryColor':'#FFFFFF','primaryTextColor':'#051C2C','primaryBorderColor':'#051C2C','lineColor':'#7A8B99','secondaryColor':'#F0F3F7','tertiaryColor':'#F0F3F7','clusterBkg':'#F7F9FB','clusterBorder':'#C5CED6','edgeLabelBackground':'#FFFFFF','actorBkg':'#FFFFFF','actorBorder':'#051C2C','noteBkgColor':'#F0F3F7','noteBorderColor':'#C5CED6'}}}%%
@@ -218,7 +270,7 @@ flowchart LR
 
 前面的切塊都假設文件是乾淨的 Markdown。真實世界的文件多半是 PDF，而 PDF 裡沒有「段落」或「表格」，只有「在某個座標畫某個字」。純文字抽取常見四種壞法：雙欄文字被一橫行一橫行接在一起；表格被攤平成一格一行，欄位關係只剩順序；上標下標消失（`10²⁰` 變成 `1020`）；頁首頁尾、頁碼混進內文。
 
-**圖 5-8　純文字抽取照橫行讀，雙欄與表格的閱讀順序就亂了**
+**圖 5-9　純文字抽取照橫行讀，雙欄與表格的閱讀順序就亂了**
 
 ![PDF 抽字的閱讀順序：左邊純文字抽取的紅色箭頭一橫行一橫行橫跨雙欄與表格；右邊版面分析先認出左欄、右欄、表格三個區塊，再依序讀](../../modules/module-03-rag/images/pdf_reading_order.jpg)
 
@@ -237,7 +289,7 @@ flowchart LR
 
 再往前一步就是多模態 RAG。文件裡的表格、圖片、公式本身就是資訊，純文字 RAG 會在三處壞：解析時丟掉圖裡的數字、切塊時拆散表格、問題的答案在長條圖裡卻檢索不到。多模態 RAG 的共同第一步是把非文字區塊找出來，再各自轉成可索引的形式。
 
-**圖 5-9　多模態 RAG 的第一步是拆區塊：每種區塊各走各的路，最後都變成可檢索的文字**
+**圖 5-10　多模態 RAG 的第一步是拆區塊：每種區塊各走各的路，最後都變成可檢索的文字**
 
 ![多模態 RAG 先拆區塊：PDF 頁面交給 MinerU 或 Docling，拆出文字、表格、圖片、公式四種區塊，分別切塊、轉 Markdown、交給 VLM 寫描述、轉 LaTeX，最後匯入索引或知識圖](../../modules/module-03-rag/images/multimodal_rag.jpg)
 
@@ -251,7 +303,7 @@ RAG-Anything（香港大學 HKUDS，MIT 授權）是把這條路做完整的開�
 
 到目前為止，RAG 都是一條固定流水線：檢索完就生成，不管撈回來的東西好不好。Self-RAG 與 CRAG（Corrective RAG）在中間加了一個評分節點：撈回來的片段先評分，夠用才生成，不夠就改寫問題重查，或者乾脆上網搜尋。
 
-**圖 5-10　Self-RAG 讓模型自己決定要不要撈，撈回來還要逐篇批改**
+**圖 5-11　Self-RAG 讓模型自己決定要不要撈，撈回來還要逐篇批改**
 
 ![Self-RAG 論文 Figure 1：左半是一般 RAG，一律撈 K 篇文件塞進 prompt；右半是 Self-RAG，先判斷是否需要檢索，對每篇文件平行生成並標註 Relevant／Irrelevant、Supported／Partially，最後挑出最好的片段；下方寫暑假作文的提示則不檢索](../slides/deck/assets/figures/m3/p-selfrag-fig1.png)
 
@@ -263,7 +315,7 @@ RAG-Anything（香港大學 HKUDS，MIT 授權）是把這條路做完整的開�
 
 工程上很少有人真的去訓練 reflection token，更常見的是把評分做成一個獨立的節點加條件分支。評分節點就是一個小分類器（相關／不相關），回圈像訓練迴圈裡 early stopping 的判斷。這張圖在第 7 章會以 LangGraph 狀態圖的形式再出現一次。
 
-**圖 5-11　工程版的自評 RAG：評分節點決定往右生成、往上改寫重查，或往下上網搜尋**
+**圖 5-12　工程版的自評 RAG：評分節點決定往右生成、往上改寫重查，或往下上網搜尋**
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'fontFamily':'Noto Sans TC, Helvetica, Arial, sans-serif','fontSize':'15px','primaryColor':'#FFFFFF','primaryTextColor':'#051C2C','primaryBorderColor':'#051C2C','lineColor':'#7A8B99','secondaryColor':'#F0F3F7','tertiaryColor':'#F0F3F7','clusterBkg':'#F7F9FB','clusterBorder':'#C5CED6','edgeLabelBackground':'#FFFFFF','actorBkg':'#FFFFFF','actorBorder':'#051C2C','noteBkgColor':'#F0F3F7','noteBorderColor':'#C5CED6'}}}%%
@@ -289,7 +341,7 @@ flowchart LR
 
 本章引用了一連串實測數字，它們都來自同一份 38 題題庫：每題有問題、標準答案、應該命中的文件 id，以及「靠關鍵字」或「靠語意」的標記。有了它，「感覺比較好」才能變成數字。題庫是評估的地基，題目要像真實使用者會問的，標準答案要有人確認過。
 
-**圖 5-12　同一份題庫跑過管線，分檢索與生成兩條線評估**
+**圖 5-13　同一份題庫跑過管線，分檢索與生成兩條線評估**
 
 ![RAG 評估：qa.jsonl 題庫送進 RAG 管線，上面一條看排名文件算 Hit@k、MRR，下面一條讓 LLM 評審看回答算答對率；右邊長條圖比較基線與最佳組合](../../modules/module-03-rag/images/eval_loop.jpg)
 
@@ -311,7 +363,7 @@ flowchart LR
 
 拆開量的真正目的是**錯誤歸因**。每題同時看兩件事：前 k 名有沒有命中、答對沒有。命中卻答錯是生成的錯，該換模型或改 prompt；沒命中是檢索的錯，先修檢索；沒命中卻答對要小心，模型可能是靠自己的知識猜中的。本課最佳組合在 38 題裡仍有 8 題屬於「資料給了、模型沒用好」（基線是 14 題），這時候再調檢索已經沒用，換更大的模型才有效。
 
-**圖 5-13　錯誤歸因的四格：先判斷錯在哪一段，再決定修哪裡**
+**圖 5-14　錯誤歸因的四格：先判斷錯在哪一段，再決定修哪裡**
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'fontFamily':'Noto Sans TC, Helvetica, Arial, sans-serif','fontSize':'15px','primaryColor':'#FFFFFF','primaryTextColor':'#051C2C','primaryBorderColor':'#051C2C','lineColor':'#7A8B99','secondaryColor':'#F0F3F7','tertiaryColor':'#F0F3F7','clusterBkg':'#F7F9FB','clusterBorder':'#C5CED6','edgeLabelBackground':'#FFFFFF','actorBkg':'#FFFFFF','actorBorder':'#051C2C','noteBkgColor':'#F0F3F7','noteBorderColor':'#C5CED6'}}}%%
@@ -337,7 +389,7 @@ flowchart LR
 
 把本章所有零件串起來，就是本課 Lab 3 的完整架構：離線把文件依標題切片、補標題，同一批片段存兩份，向量進 Chroma、字面進 BM25；在線兩路各撈 20 名、套同一個過濾條件，RRF 融合後交給 cross-encoder 重排，前 3 段拼進 prompt。因為本地 Chroma 沒有內建混合檢索，BM25 與 RRF 都是自己寫的，總共也只有幾十行。
 
-**圖 5-14　零件拼裝版與 LlamaIndex 一一對應，差別在可控程度**
+**圖 5-15　零件拼裝版與 LlamaIndex 一一對應，差別在可控程度**
 
 ![零件拼裝對照 LlamaIndex：上排拼裝版是 MarkdownNodeParser、Chroma、BM25＋RRF、CrossEncoder；下排 LlamaIndex 對應 NodeParser、VectorStoreIndex、Retriever、QueryEngine，其中 Retriever 由自訂 BM25＋RRF 接上](../../modules/module-03-rag/images/llamaindex_parts.jpg)
 
@@ -367,7 +419,7 @@ flowchart LR
 
 ## 本章重點
 
-BM25 與向量檢索的盲區互補，正式管線一律兩路並行、用 RRF 依名次融合；RRF 不需要校準分數，任一路失效時另一路仍能撐住，這是專案規則把 Dense＋Sparse＋RRF 定為必備 fallback 的原因。Cross-encoder 讓問題與段落一起讀，準但無法預算，所以只放在召回之後，形成「粗篩 10–50、精排 3–5」的漏斗。父子片段、文件轉問答、表格轉 Markdown 都是把「搜尋的單位」與「餵給模型的單位」分開；查詢改寫與 HyDE 依賴 LLM 的知識，小模型不懂你的系統時會把檢索帶偏。所有技巧的效果都要用有標註的題庫量，並把錯誤歸因到檢索或生成，才知道下一步修哪裡。
+BM25 與向量檢索的盲區互補，正式管線一律兩路並行、用 RRF 依名次融合；RRF 不需要校準分數，任一路失效時另一路仍能撐住，這是專案規則把 Dense＋Sparse＋RRF 定為必備 fallback 的原因。Cross-encoder 讓問題與段落一起讀，準但無法預算，所以只放在召回之後，形成「粗篩 10–50、精排 3–5」的漏斗。父子片段、文件轉問答、表格轉 Markdown 都是把「搜尋的單位」與「餵給模型的單位」分開；語意萃取接 NQ1D 是同一個想法的組合技，卡片只當入口、回傳原文，生成的問題要補標題、另開一路用 RRF 合併，混進同一個向量池會因句型相似而搶錯名次；查詢改寫與 HyDE 依賴 LLM 的知識，小模型不懂你的系統時會把檢索帶偏。所有技巧的效果都要用有標註的題庫量，並把錯誤歸因到檢索或生成，才知道下一步修哪裡。
 
 ## 對應實作與延伸閱讀
 
@@ -376,6 +428,7 @@ BM25 與向量檢索的盲區互補，正式管線一律兩路並行、用 RRF �
 - [Lab 3-06 評估（Lab 3）](../../modules/module-03-rag/06_rag_eval.ipynb)：Hit@k、MRR、規則與 LLM 評審、錯誤歸因。
 - [Lab 3-07 LlamaIndex](../../modules/module-03-rag/07_llamaindex.ipynb)：用框架重組整條管線，對照拼裝版。
 - [Lab 3-08 PDF 解析（選讀）](../../modules/module-03-rag/08_pdf_parsing.ipynb)：雙欄交錯、表格攤平、區塊偵測。
+- [Lab 3-09 語意萃取 × NQ1D（選讀）](../../modules/module-03-rag/09_semantic_extraction_nq1d.ipynb)：Pydantic 索引卡、合併 markdown vs 多向量入口、句型撞車、三路 RRF。
 - [模組三原理紀要](../../modules/module-03-rag/00_concepts.md) 第 4–10 節。
 - 投影片：[deck.pdf](../slides/deck/deck.pdf) 模組三「BM25 與向量的盲區」到「面試：RAG 檢索」。
 - Asai et al.（2023）〈Self-RAG〉，arXiv:2310.11511；Yan et al.（2024）〈Corrective Retrieval Augmented Generation〉，arXiv:2401.15884。

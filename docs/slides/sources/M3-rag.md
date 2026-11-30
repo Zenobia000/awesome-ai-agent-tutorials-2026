@@ -144,3 +144,4 @@
 3. **Reranker 統一寫成 `BAAI/bge-reranker-v2-m3`，並用「bi-encoder＝siamese、cross-encoder＝早期融合的二元分類器」講原理**。這群學生最快的理解路徑是架構圖對照，而不是 NLP 術語；一張 sbert.net 風格的左右對照圖就夠。
 4. **ParentDocumentRetriever 講「模式」而不是講「類別」**。在 LangChain 1.x 它已經是 `langchain_classic` 的 legacy 元件，官方教學頁也已下線；投影片用 graphrag.com 的「搜小回大」兩層樹圖解，Lab 用 Chroma＋dict（或 LangChain `InMemoryStore`）手寫 parent 映射，學生反而更清楚機制，也不受套件異動影響。
 5. **在第一段就把「RAG vs 微調」講成「改輸入 vs 改權重」**。學生懂遷移學習與 fine-tune，這是最強的搭橋點：RAG 適合會變的事實、需要出處的答案；微調適合改格式與風格（銜接模組六）。課綱目前直接從「三大痛點」切入，缺這個動機鋪陳。
+6. **文件轉問答之後接「語意萃取 × NQ1D」三頁（3135–3137），數字全部來自本課實測**。來源：`modules/module-03-rag/09_semantic_extraction_nq1d.ipynb` Step 6（2026-11-30，qwen2.5:3b 萃取、bge-m3、38 題題庫）。Hit@1：只有原文 0.89、合併 markdown 0.92、問題混進同池 0.84、BM25＋原文兩路 RRF 0.92、BM25md＋合併＋問題（補標題）三路 RRF 0.97；向量數 113／113／453／113／453；查詢約 13 → 28 毫秒；萃取每節約 2 秒。句型撞車實例（「什麼時間可以把新版本推上正式環境？」被「索引更新需要多長時間？」搶走第一名）與萃取編造實例（`rb-disk-full#1` 的 why）都在同一本 notebook。38 題差 0.03＝一題，投影片要附這句提醒。
