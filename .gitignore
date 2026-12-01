@@ -19,3 +19,8 @@ docs/slides/deck/assets/figures/logos/docker.svg
 docs/slides/deck/assets/figures/logos/anthropic.svg
 docs/slides/deck/assets/figures/logos/openai.svg
 docs/slides/deck/assets/figures/logos/neo4j.svg
+
+# Local scratch screenshots (not course material)
+/image.png
+/image copy.png
+modules/module-01-llm-local/data/gen_ship.png
