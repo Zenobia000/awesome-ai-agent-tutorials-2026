@@ -329,3 +329,7 @@ README.md               model card：訓練資料、授權、限制
 | `05_dual_track.ipynb` | 把 04 包成雲端優先、失敗自動退回本地的客戶端 |
 | `06_multimodal_api.ipynb`、`07_providers.ipynb` | 圖片與語音進出 API、換供應商 |
 | `08_litellm_and_cost.ipynb` | §8：LiteLLM 統一介面與 fallback、查價、對帳、預算追蹤 |
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

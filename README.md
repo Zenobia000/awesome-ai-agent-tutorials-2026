@@ -148,7 +148,7 @@ uv run --no-sync jupyter lab modules/module-01-llm-local
 
 遇到安裝或 notebook 問題，請到 [GitHub Issues](https://github.com/Zenobia000/awesome-ai-agent-tutorials-2026/issues) 附上作業系統、Python 版本、模組與 notebook 名稱，以及移除金鑰後的錯誤訊息。歡迎透過 Pull Request 修正錯字、補充說明與可重現的相容性修正。
 
-教材取材與改寫來源見[教材總覽](modules/README.md#模組與-notebook)。本倉庫採 [MIT License](LICENSE)，使用及散布時請保留授權要求的聲明；第三方素材另依原始授權。
+教材取材與改寫來源見[教材總覽](modules/README.md#模組與-notebook)。© 2026 桑尼資料科學 版權所有。本倉庫採 [MIT License](LICENSE) 釋出，使用及散布時請保留著作權與授權聲明；第三方素材另依原始授權。
 
 **準備好了？[打開第一本對話實作 →](modules/module-01-llm-local/04_chat_api.ipynb)**
 

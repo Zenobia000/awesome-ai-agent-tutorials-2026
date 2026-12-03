@@ -167,3 +167,7 @@ RETURN cap.name
 | `02_graph_networkx.ipynb` | §4～5：networkx 建圖、`ego_graph`／`shortest_path`／`bfs_layers` 多跳、超級節點展開規則 |
 | `03_neo4j_cypher.ipynb` | §6：匯入 Neo4j、Cypher 多跳、Text2Cypher 的三道防線 |
 | `04_graph_vs_vector.ipynb` | §7：同一組題目比向量檢索與圖檢索，拆開量檢索與生成 |
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

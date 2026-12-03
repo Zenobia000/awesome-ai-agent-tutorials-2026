@@ -7,6 +7,7 @@
 html,body{width:1920px;height:1080px;overflow:hidden}
 body{font-family:"Huninn","Noto Sans CJK TC",sans-serif;color:var(--ink);background:var(--paper)}
 .slide{position:relative;z-index:1;width:1920px;height:1080px;padding:90px 110px}
+.slide::after{content:"© 2026 桑尼資料科學 版權所有";position:absolute;right:48px;bottom:22px;font-size:18px;line-height:1;color:var(--grey);letter-spacing:.04em}
 h1{font-size:80px;font-weight:400;line-height:1.15}
 h1.xl{font-size:110px}
 h2{font-size:44px;font-weight:400;line-height:1.3}

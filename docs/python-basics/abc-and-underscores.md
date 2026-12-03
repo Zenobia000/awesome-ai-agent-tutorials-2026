@@ -359,3 +359,7 @@ print(name)                     # qwen
 4. `obj.__len__()`。
 
 </details>
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>
