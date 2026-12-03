@@ -186,3 +186,7 @@ Host 顯示的錯誤：     「連線逾時」或「解析錯誤」  ← 完全�
 | `01_mcp_client.ipynb` | §2 三角色、§4 連線流程：用 SDK 的 `Client` 連 server，再把工具接上本地模型 |
 | `02_excel_agent.ipynb` | §3 Tools 與 Resources 的差別 |
 | `03_mcp_in_practice.ipynb` | §5 兩種傳輸、§8 常見坑：各家 Host 設定、白名單與審批 |
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

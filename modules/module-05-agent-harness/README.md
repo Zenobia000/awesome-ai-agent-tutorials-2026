@@ -66,3 +66,7 @@ notebook 要從本資料夾開啟：它們用相對路徑讀 `data/`、`oncall/`
 
 主環境（01～08、10）：openai 3.55.1、langchain 1.5.2、langchain-core 1.8.3、langchain-openai 1.8.3、langgraph 1.2.22、deepagents 0.7.40、openai-agents 0.25.0、claude-agent-sdk 0.2.185、chromadb 1.5.9、rank-bm25 0.2.2、pydantic 2.14.3。
 相容環境 `.venv-compat`（09）：crewai 1.15.42、openai 2.54.0、litellm 1.105.7。Ollama 0.40.16（`qwen2.5:3b`、`bge-m3`）。驗證日期 2026-11-19。
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

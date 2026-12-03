@@ -41,3 +41,7 @@ notebook 從本資料夾開啟（讀的是相對路徑 `data/`，並 import 同�
 - adapter 存在 `/tmp/m6_lora_adapter`（約 18MB），02、03 從這裡讀；重開機會消失，重跑 01 即可。想保留就複製到 `outputs/`（已列入 `.gitignore`）。
 - 02 合併後的完整權重存在 `/tmp/m6_merged`，notebook 最後會刪掉。GGUF 轉換與 `ollama create` 只寫步驟，不在本機執行。
 - 已存的輸出是一次執行結果。0.5B 模型微調後格式幾乎全對，但指令正確率約八成，答錯時格式一樣漂亮：這是 01 Step 9 與 03 的教學重點。
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

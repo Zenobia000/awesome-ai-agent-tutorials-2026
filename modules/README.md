@@ -107,3 +107,7 @@ Ollama 安裝與設定見 [infra/services/ollama.md](../infra/services/ollama.md
 | CrewAI manager 模式、依角色硬拆 | 只在 M5-09 當對照組實測，主線教「平行獨立任務＋審查者」這種值得拆的情況 |
 | Streamlit、Gradio 介面 | 介面不是重點，notebook 直接印輸出 |
 | Pinecone、多家向量庫比較 | Chroma 一家講清楚即可，其他放選型表 |
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

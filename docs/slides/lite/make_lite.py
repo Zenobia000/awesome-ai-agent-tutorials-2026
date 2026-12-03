@@ -16,7 +16,7 @@ OUT = ROOT / "slides"
 
 # 頁序（完整版檔名；own: 開頭為精簡版專屬頁）
 PAGES = """
-001-cover 004a-agent-products 004b-what-is-agent 005-pillars 002-why own:lite-map 008-flagship
+001-cover 004a-agent-products 004b-what-is-agent 005-pillars 002-why own:lite-map
 099z-m1-prelude 100a-what-is-llm 100b-self-supervised 100c-paradigm-shift 102-tokenize 106-next-token
 107a-hallucination 113-no-memory 115-open-vs-api
 199z-m2-prelude 200a-what-is-prompt 202-prompt-anatomy 203-few-shot 208-structured-ladder 206-injection
@@ -28,7 +28,7 @@ PAGES = """
 599z-m6-prelude 600a-what-is-finetune 602-decision-matrix
 699z-m7-prelude 700a-what-is-mcp 702-nxm 708-lowcode-boundary
 799z-m8-prelude 800a-why-observe 802-trace 803-evals 805-three-layers
-850-flagship-arch 900-summary 904-glossary-1 905-glossary-2
+849-flagship 850-flagship-arch 900-summary 904-glossary-1 905-glossary-2
 """.split()
 
 # 全部頁面共用：DL 搭橋改成可跳過的對照框

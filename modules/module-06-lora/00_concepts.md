@@ -171,3 +171,7 @@ W_new = W + (B @ A) * (alpha / r)
 | merge | 把 `B·A × alpha/r` 加回 W，變回普通模型 |
 | chat template | 把 messages 展開成模型看得懂的字串的規則 |
 | GGUF | llama.cpp／Ollama 用的模型檔格式，可以順便量化 |
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

@@ -107,3 +107,7 @@ OPIK_WORKSPACE=...
 - **履歷數字。** 05 的句子全部從 `runs/` 自動帶入；課綱與投影片「履歷改寫前後」的 68%→91% 等數字是範本（見 `docs/slides/sources/product-facts.md` 第 8 條），notebook 中已分開標示。
 - **Opik LLM 指標** 的 prompt 是英文、針對大模型設計，3B 模型偶爾吐不出要求的 JSON，該格分數會是空的。
 - 已存的輸出是某一次執行的結果，模型回答與分數每次可能不同。
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

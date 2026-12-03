@@ -2,6 +2,8 @@
 
 **本章結論**　全書最後一章做三件事。第一，劃清用 AI 寫程式的界線：Vibe coding 能做 demo，要進 repo 的程式碼必須是你審過、測過、能向別人解釋的。第二，把前十一章的零件接成旗艦專案，一個值班 agent 帶三個 skill 與 MCP 工具負責調查，會動到線上的寫入走寫死的審批流程，再用一條公開 trace 證明它真的跑過。第三，把這些工作變成職涯上的證據：AI 工程師站在 API 線之上做產品，你的差異化是能往下延伸到模型；履歷每一行要寫出動作、對照基準、量化結果與驗證方式；面試時講得出限制、結構與數字。回頭看，全書四部各補上模型的一個缺口，合起來才是一個能上線的系統。
 
+> **對應教材**：[模組八 `module-08-eval-career`](../../modules/module-08-eval-career/)。先讀 [`00_concepts.md`](../../modules/module-08-eval-career/00_concepts.md)，再跑 `05_interview_sandbox`；再加上[旗艦專案](../../projects/incident-autonomous-agent/README.md)。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組八（8xx 頁）。
+
 ---
 
 ## 12.1 Vibe coding 能拿去 demo，要進 repo 就得能解釋
@@ -316,3 +318,7 @@ Vibe coding 適合 demo，要進 repo 的程式碼必須審過、測過、能解
 - Simon Willison，〈Not all AI-assisted programming is vibe coding (but vibe coding rocks)〉，2025，simonwillison.net/2025/Mar/19/vibe-coding/
 - Chip Huyen，《AI Engineering》配套資源，github.com/chiphuyen/aie-book
 - Yangshun Tay，〈Practical guide to writing FAANG-ready software engineer resumes〉，techinterviewhandbook.org/resume/
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

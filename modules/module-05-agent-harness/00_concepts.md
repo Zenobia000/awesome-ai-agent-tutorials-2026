@@ -198,3 +198,7 @@ system prompt 裡：                       用到時才讀：
 | 並行節點的結果互相覆蓋 | 狀態欄位沒有 reducer | `Annotated[list, operator.add]` |
 | 審批後副作用發生兩次 | 恢復時節點從頭重跑 | 副作用移到審批之後的節點 |
 | 框架 agent 在小模型上答非所問 | 框架預設 prompt 超過 context，被截斷 | 量請求大小；拿掉用不到的內建工具、縮短 prompt 模板 |
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

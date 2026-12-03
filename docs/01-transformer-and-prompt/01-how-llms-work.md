@@ -2,6 +2,8 @@
 
 **本章結論**：大型語言模型（Large Language Model，LLM）是一個輸出類別等於整個詞表的 softmax 分類器，生成文字就是把這個分類器跑成迴圈，一次猜一個 token。從這個定義可以直接推出三個工程後果：計費與 context 上限都按 token 算；attention 讓 context 的成本隨長度平方成長；模型是無狀態的純函數，「記得對話」靠的是每次重送整段歷史。溫度只控制抽樣的隨機性，不控制對錯，所以幻覺要靠提供資料與驗證來壓，不是調參數。部署上，開放權重與商業 API 的差別只在參數檔放在誰那裡，兩者都能用同一個 OpenAI 相容介面呼叫。
 
+> **對應教材**：[模組一 `module-01-llm-local`](../../modules/module-01-llm-local/)。先讀 [`00_concepts.md`](../../modules/module-01-llm-local/00_concepts.md)，再跑 `01_tokens` 到 `08_litellm_and_cost` 共 8 本（Lab 1 是 `05_dual_track`）。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組一（1xx 頁）。
+
 ---
 
 ## 1.1 模型缺三樣東西，Agent 是用迴圈和工具把它們補上
@@ -536,3 +538,7 @@ LLM 是一個類別數等於詞表大小的 softmax 分類器，生成就是把�
 - 3Blue1Brown Deep Learning 第 5、6 章（Transformers、Attention）：從 embedding 矩陣講到溫度公式
 - Hugging Face LLM Course 第 2 章 Tokenizers；Andrej Karpathy〈Let's build the GPT Tokenizer〉
 - Polo Club〈Transformer Explainer〉：在瀏覽器裡逐層展開 GPT-2 small
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

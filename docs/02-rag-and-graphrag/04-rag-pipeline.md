@@ -2,6 +2,8 @@
 
 **本章結論**：大型語言模型的知識凍結在權重裡，公司內部文件、昨天才改的流程它都沒看過；檢索增強生成（RAG）的做法是權重不動，在提問當下把查到的文字接進輸入。整套系統拆成兩條鏈路：離線把文件切塊、轉成向量存進向量庫，在線把問題轉成向量去查、組成 prompt 再生成。這兩條鏈路裡，決定答案品質上限的不是生成模型，而是「切在哪裡」與「用什麼表示去找」；生成模型只能在檢索給它的材料裡發揮。讀完本章，你應該能畫出兩條鏈路、說清 embedding 與 metadata 過濾各自管什麼，並知道為什麼分塊是第一個要調的旋鈕。
 
+> **對應教材**：[模組三 `module-03-rag`](../../modules/module-03-rag/)。先讀 [`00_concepts.md`](../../modules/module-03-rag/00_concepts.md)，再跑 `01_embeddings`、`02_first_rag`、`03_chunking`。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組三（3xx 頁）。
+
 ---
 
 ## 4.1 RAG 讓模型在推論時「翻書」，而不是把書背進權重
@@ -303,3 +305,7 @@ RAG 是改輸入、不改權重：離線把文件切塊轉成向量存進向量�
 - 投影片：[deck.pdf](../slides/deck/deck.pdf) 模組三「RAG 是什麼」到「向量空間與 metadata 過濾」。
 - Lewis et al.（2020）〈Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks〉，arXiv:2005.11401。
 - Greg Kamradt〈5 Levels Of Text Splitting〉notebook（FullStackRetrieval-com/RetrievalTutorials）。
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>
