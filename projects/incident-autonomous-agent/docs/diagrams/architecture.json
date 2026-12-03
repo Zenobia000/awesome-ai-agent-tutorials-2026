@@ -1,0 +1,332 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "晨光外送值班助理：系統架構",
+    "locale": "zh-TW",
+    "output": "projects/incident-autonomous-agent/docs/diagrams/architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Zenobia000/awesome-ai-agent-tutorials-2026.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "deca9ba768e51c8dafc18065ae21c6821a1be451"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "oncall",
+      "type": "external",
+      "label": "值班工程師",
+      "sublabel": "被告警叫醒的人",
+      "explanation": "14:00 起顧客下單一直失敗。值班工程師需要快速知道原因，並決定要不要重啟服務；系統只提建議，最後由人拍板。"
+    },
+    {
+      "id": "console",
+      "type": "frontend",
+      "label": "事故主控台",
+      "sublabel": "網頁 static/index.html",
+      "sources": [
+        {
+          "path": "projects/incident-autonomous-agent/static/index.html",
+          "line": 96,
+          "end_line": 136,
+          "label": "開始調查與審批"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "服務入口",
+      "sublabel": "FastAPI + SSE",
+      "sources": [
+        {
+          "path": "projects/incident-autonomous-agent/oncall_agent/api.py",
+          "line": 63,
+          "end_line": 102,
+          "label": "事故 API"
+        }
+      ]
+    },
+    {
+      "id": "flow",
+      "type": "backend",
+      "label": "固定處理流程",
+      "sublabel": "LangGraph 調查→審批→執行→驗證",
+      "tag": "唯一能改東西的路",
+      "sources": [
+        {
+          "path": "projects/incident-autonomous-agent/oncall_agent/workflow.py",
+          "line": 30,
+          "end_line": 201,
+          "label": "build_graph"
+        },
+        {
+          "path": "projects/incident-autonomous-agent/oncall_agent/runtime.py",
+          "line": 81,
+          "end_line": 105,
+          "label": "start / decide"
+        }
+      ]
+    },
+    {
+      "id": "checkpoint",
+      "type": "database",
+      "label": "事故進度存檔",
+      "sublabel": "InMemory / PostgreSQL",
+      "sources": [
+        {
+          "path": "projects/incident-autonomous-agent/oncall_agent/runtime.py",
+          "line": 27,
+          "end_line": 36,
+          "label": "checkpointer"
+        }
+      ]
+    },
+    {
+      "id": "harness",
+      "type": "backend",
+      "label": "調查助理",
+      "sublabel": "Deep Agents + 3 skills",
+      "tag": "live 模式",
+      "sources": [
+        {
+          "path": "projects/incident-autonomous-agent/oncall_agent/harness.py",
+          "line": 26,
+          "end_line": 60,
+          "label": "Harness"
+        }
+      ]
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "語言模型",
+      "sublabel": "Ollama qwen2.5:3b",
+      "tag": "live 模式",
+      "sources": [
+        {
+          "path": "projects/incident-autonomous-agent/oncall_agent/harness.py",
+          "line": 28,
+          "end_line": 38,
+          "label": "ChatOpenAI"
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "security",
+      "label": "唯讀查詢工具",
+      "sublabel": "指標・日誌・訂單・手冊・依賴",
+      "sources": [
+        {
+          "path": "projects/incident-autonomous-agent/oncall_agent/tools.py",
+          "line": 16,
+          "end_line": 72,
+          "label": "ReadTools"
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "type": "backend",
+      "label": "維運資料轉接",
+      "sublabel": "MCP stdio server",
+      "tag": "live 模式",
+      "sources": [
+        {
+          "path": "projects/incident-autonomous-agent/mcp_servers/ops_server.py",
+          "line": 16,
+          "end_line": 30,
+          "label": "唯讀 MCP 工具"
+        }
+      ]
+    },
+    {
+      "id": "runbooks",
+      "type": "database",
+      "label": "操作手冊",
+      "sublabel": "BM25 + 向量 + RRF",
+      "sources": [
+        {
+          "path": "projects/incident-autonomous-agent/oncall_agent/retrieval.py",
+          "line": 22,
+          "end_line": 70,
+          "label": "Runbooks.search"
+        }
+      ]
+    },
+    {
+      "id": "topology",
+      "type": "database",
+      "label": "服務依賴圖",
+      "sublabel": "Neo4j，失敗改讀 JSON",
+      "sources": [
+        {
+          "path": "projects/incident-autonomous-agent/oncall_agent/retrieval.py",
+          "line": 106,
+          "end_line": 146,
+          "label": "Topology.lookup"
+        }
+      ]
+    },
+    {
+      "id": "ops",
+      "type": "database",
+      "label": "模擬服務與操作收據",
+      "sublabel": "SQLite operations.sqlite3",
+      "sources": [
+        {
+          "path": "projects/incident-autonomous-agent/oncall_agent/storage.py",
+          "line": 21,
+          "end_line": 30,
+          "label": "Operations"
+        },
+        {
+          "path": "projects/incident-autonomous-agent/oncall_agent/storage.py",
+          "line": 155,
+          "end_line": 197,
+          "label": "restart"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "唯讀調查區：查得到，改不了",
+      "wraps": [
+        "harness",
+        "tools",
+        "mcp",
+        "runbooks",
+        "topology"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "use-console",
+      "from": "oncall",
+      "to": "console",
+      "label": "回報問題、審批",
+      "variant": "emphasis"
+    },
+    {
+      "id": "console-api",
+      "from": "console",
+      "to": "api",
+      "label": "HTTP + SSE 進度",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-flow",
+      "from": "api",
+      "to": "flow",
+      "label": "開始 / 決定",
+      "variant": "emphasis"
+    },
+    {
+      "id": "flow-checkpoint",
+      "from": "flow",
+      "to": "checkpoint",
+      "label": "停在審批時存檔"
+    },
+    {
+      "id": "flow-tools",
+      "from": "flow",
+      "to": "tools",
+      "label": "平行收集證據"
+    },
+    {
+      "id": "flow-harness",
+      "from": "flow",
+      "to": "harness",
+      "label": "交給助理推理",
+      "variant": "dashed"
+    },
+    {
+      "id": "harness-model",
+      "from": "harness",
+      "to": "model",
+      "label": "推理",
+      "variant": "dashed"
+    },
+    {
+      "id": "harness-tools",
+      "from": "harness",
+      "to": "tools",
+      "label": "只能呼叫唯讀工具"
+    },
+    {
+      "id": "tools-mcp",
+      "from": "tools",
+      "to": "mcp",
+      "label": "live 經 MCP",
+      "variant": "dashed"
+    },
+    {
+      "id": "tools-runbooks",
+      "from": "tools",
+      "to": "runbooks",
+      "label": "檢索手冊"
+    },
+    {
+      "id": "tools-topology",
+      "from": "tools",
+      "to": "topology",
+      "label": "查上下游"
+    },
+    {
+      "id": "mcp-ops",
+      "from": "mcp",
+      "to": "ops",
+      "label": "唯讀查詢"
+    },
+    {
+      "id": "tools-ops",
+      "from": "tools",
+      "to": "ops",
+      "label": "demo 直接讀"
+    },
+    {
+      "id": "flow-ops",
+      "from": "flow",
+      "to": "ops",
+      "label": "人核准後才重啟",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "為什麼需要它",
+      "items": [
+        "下午尖峰下單一直失敗，值班工程師要同時翻監控、日誌、訂單和手冊",
+        "助理把證據集中、提出修復建議，省下來回切換的時間",
+        "重啟這種會影響線上的動作，一定要人點頭"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "安全邊界",
+      "items": [
+        "調查區所有工具都是唯讀",
+        "只有固定流程能重啟，且只限 order-db-proxy、notification",
+        "核准綁定操作編號與服務版本，重複核准不會重啟兩次"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "兩種執行模式",
+      "items": [
+        "demo：固定規則調查、直接讀模擬資料，不需模型或金鑰",
+        "live（虛線）：調查助理 + 語言模型 + MCP"
+      ]
+    }
+  ]
+}

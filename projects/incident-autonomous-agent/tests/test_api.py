@@ -47,3 +47,25 @@ def test_bearer_token_and_input_validation(runtime):
         )
         response = client.post("/api/incidents", headers=headers, json={})
         assert response.json()["status"] == "awaiting_approval"
+
+
+def test_console_page_speaks_user_language(runtime):
+    with TestClient(create_app(runtime.settings, runtime)) as client:
+        html = client.get("/").text
+    assert "事故中心" in html
+    # Every backend status needs a plain-language label on the console.
+    for status in [
+        "awaiting_approval",
+        "verified",
+        "denied",
+        "resolved",
+        "manual_review",
+        "blocked",
+        "execution_failed",
+        "verification_failed",
+    ]:
+        assert status in html
+    for phrase in ["等你決定", "已恢復正常", "請找負責人"]:
+        assert phrase in html
+    # The console must work offline: no external assets.
+    assert "https://" not in html and "http://" not in html
