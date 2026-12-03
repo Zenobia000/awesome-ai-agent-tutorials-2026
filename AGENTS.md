@@ -7,7 +7,7 @@
   - `modules/module-XX-*/` — numbered notebooks per module; modules never import each other, only `course_utils/`.
   - `infra/` — service deployment guides and `compose.yml` (profiles m1–m7); no course code.
   - `course_utils/` — shared model client (`chat`, `stream`, `embed`); keep it small.
-  - `projects/incident-autonomous-agent/` — flagship project; infra via its `docker-compose.yml`.
+  - `projects/incident-autonomous-agent/` — flagship project; folders follow the flow (`flow/` one file per node, `diagnosers/` rules vs agent, `tools/` read-only, `world.py` the only write); optional Postgres via its `docker-compose.yml`.
   - `docs/` — theory write-ups only, no runnable code.
   - `eval_benchmarks/` — model-free regression eval for the flagship project (fixed incident cases + retrieval hit@3/MRR); LLM-as-judge eval lives in M8.
 - **Architectural Rules**:
