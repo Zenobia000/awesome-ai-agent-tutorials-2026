@@ -28,7 +28,7 @@ def write_index(items: list[dict]) -> None:
     text = idx.read_text(encoding="utf-8")
     manifest = "window.DECK_MANIFEST = " + json.dumps(items, ensure_ascii=False, indent=2) + ";"
     text = re.sub(r"window\.DECK_MANIFEST = \[.*?\];", lambda _: manifest, text, count=1, flags=re.S)
-    text = re.sub(r"<title>.*?</title>", "<title>AI Agent 與大模型全棧工程師：20 小時實戰</title>", text, count=1, flags=re.S)
+    text = re.sub(r"<title>.*?</title>", "<title>AI Agent 與大模型 AI 應用全端工程：20 小時實戰</title>", text, count=1, flags=re.S)
     idx.write_text(text, encoding="utf-8")
 
 
