@@ -5,6 +5,29 @@
 
 **所有重啟均作用於 SQLite 模擬服務，不會呼叫 Docker、shell 或真實線上服務。**
 
+## 為什麼要做這個
+
+晨光外送是一家虛構的外送平台。某天下午兩點，午餐尖峰剛過，顧客下單開始一直失敗。
+值班工程師被告警叫醒，得同時打開監控、翻系統紀錄、查訂單、找操作手冊，再自己拼出原因：
+訂單資料庫連線池用光了，要不要重啟？重啟會不會動到付款？這些判斷全壓在一個人身上。
+
+值班助理把分工切成兩半。**查證據交給系統**：監控、紀錄、訂單、手冊與服務關係一次收齊，
+整理成一份看得懂的判斷。**動手一定等人**：重啟這種會影響線上的操作，只能走一條寫死的流程，
+停下來等值班工程師核准，執行後再重新量測確認；付款、訂單核心服務一律交給人處理。
+
+**系統架構**：誰呼叫誰、哪一區只能讀不能改。
+
+![晨光外送值班助理系統架構](docs/diagrams/architecture.svg)
+
+**事故處理流程**：從回報到恢復，以及四個停止點。
+
+![一次事故的處理流程](docs/diagrams/incident-flow.svg)
+
+<sub>兩張圖由 [archify](https://github.com/tt-a1i/archify) 依 `docs/diagrams/*.json` 產生，方塊連到原始碼行數。
+要看可互動版（含說明卡片），在倉庫根目錄執行
+`node <archify>/bin/archify.mjs finalize architecture projects/incident-autonomous-agent/docs/diagrams/architecture.json projects/incident-autonomous-agent/docs/diagrams/architecture.html --repo-root . --quality showcase`
+（流程圖把 `architecture` 換成 `workflow`、檔名換成 `incident-flow`），再用瀏覽器開啟產生的 HTML。</sub>
+
 ## 先跑起來
 
 在倉庫根目錄執行，需 Python 3.11+ 與 [uv](https://docs.astral.sh/uv/)。
