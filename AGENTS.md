@@ -9,7 +9,7 @@
   - `course_utils/` — shared model client (`chat`, `stream`, `embed`); keep it small.
   - `projects/incident-autonomous-agent/` — flagship project; infra via its `docker-compose.yml`.
   - `docs/` — theory write-ups only, no runnable code.
-  - `eval_benchmarks/` — datasets and eval scripts (Ragas / G-Eval).
+  - `eval_benchmarks/` — model-free regression eval for the flagship project (fixed incident cases + retrieval hit@3/MRR); LLM-as-judge eval lives in M8.
 - **Architectural Rules**:
   - Write operations go through a fixed LangGraph flow (approve → execute → verify); agent loops always set `recursion_limit`.
   - All tool definitions must use Pydantic models for argument validation.
