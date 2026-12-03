@@ -33,6 +33,10 @@ uv run --no-sync python -m oncall_agent demo
 
 Windows PowerShell 的路徑設定：`$env:PYTHONPATH="$PWD/projects/incident-autonomous-agent"`。
 
+想一步一步看懂內部發生什麼，打開導讀 notebook [`walkthrough.ipynb`](walkthrough.ipynb)：
+直接呼叫 `Runtime` 走完一次事故，印出每一步的狀態，並實際觸發重複核准、受保護服務、
+服務已健康、舊審批四個停止點。demo 模式即可執行，不需要模型或金鑰。
+
 ## 兩種執行模式
 
 | 能力 | `demo`（預設） | `live` |
