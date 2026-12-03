@@ -1,10 +1,13 @@
-"""設定 ONCALL_TEST_POSTGRES 才會執行實際跨連線恢復測試。"""
+"""設定 ONCALL_TEST_POSTGRES 才執行：關掉 runtime 後從 PostgreSQL 續審。"""
 
 import os
 
 import pytest
-from oncall_agent.models import Decision, IncidentRequest, Settings
+from conftest import approval
+
+from oncall_agent.config import Settings
 from oncall_agent.runtime import Runtime
+from oncall_agent.schemas import IncidentRequest
 
 
 @pytest.mark.skipif(
@@ -24,15 +27,7 @@ def test_postgres_survives_closed_runtime(tmp_path):
     try:
         restored = second.snapshot(state["incident_id"])
         assert restored["status"] == "awaiting_approval"
-        assert restored["pending"]
-        result = second.decide(
-            state["incident_id"],
-            Decision(
-                action_id=state["incident_id"],
-                approved=True,
-                reviewer="pg-test",
-            ),
-        )
+        result = second.decide(state["incident_id"], approval(restored))
         assert result["status"] == "verified"
     finally:
         second.close()

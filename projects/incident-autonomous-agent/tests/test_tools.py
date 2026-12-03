@@ -1,9 +1,12 @@
+"""唯讀工具：SQL 邊界、混合檢索與降級、依賴圖、真正的 MCP 往返。"""
+
+import asyncio
 import sqlite3
 
 import pytest
-from oncall_agent.models import Settings
-from oncall_agent.retrieval import Runbooks, Topology
 from sqlglot.errors import ParseError
+
+from oncall_agent.tools import Runbooks
 
 
 @pytest.mark.parametrize(
@@ -18,59 +21,62 @@ from sqlglot.errors import ParseError
         "WITH x AS (SELECT * FROM services) SELECT * FROM x",
     ],
 )
-def test_sql_rejects_writes_and_private_tables(runtime, sql):
+def test_sql_rejects_writes_and_other_tables(runtime, sql):
     with pytest.raises((ValueError, sqlite3.DatabaseError, ParseError)):
-        runtime.tools.query(sql)
-    assert len(runtime.tools.query("SELECT * FROM orders")) == 3
+        runtime.tools.query_orders(sql)
+    assert len(runtime.tools.query_orders("SELECT * FROM orders")) == 3
 
 
-def test_readonly_sql_counts_orders(runtime):
-    rows = runtime.tools.query(
+def test_sql_counts_orders(runtime):
+    rows = runtime.tools.query_orders(
         "SELECT status, COUNT(*) AS count FROM orders GROUP BY status"
     )
-    assert {row["status"]: row["count"] for row in rows} == {
-        "failed": 2,
-        "paid": 1,
-    }
+    assert {r["status"]: r["count"] for r in rows} == {"failed": 2, "paid": 1}
 
 
-def test_hybrid_retrieval_and_dense_fallback(monkeypatch):
-    runbooks = Runbooks(Settings())
+def test_hybrid_retrieval_then_bm25_fallback():
+    runbooks = Runbooks("demo")
     result = runbooks.search("order-db-proxy DB_POOL_TIMEOUT pool exhausted")
-    assert result["method"] == "offline-lsa+bm25+rrf"
+    assert result["method"] == "dense+bm25+rrf"
     assert result["hits"][0]["source"] == "db-pool.md"
-    runbooks.settings.mode = "live"
 
-    def unavailable(query):
-        raise ConnectionError("offline")
+    def offline(texts):
+        raise ConnectionError("embedding service down")
 
-    monkeypatch.setattr(runbooks, "_ollama_chroma", unavailable)
+    runbooks.embed, runbooks.doc_vectors = offline, None
     fallback = runbooks.search("DB_POOL_TIMEOUT")
     assert fallback["method"] == "bm25-fallback"
     assert fallback["hits"][0]["source"] == "db-pool.md"
 
 
-def test_local_topology_fallback():
-    result = Topology(Settings()).lookup("order-db-proxy")
-    assert result["source"] == "local-topology-fallback"
-    assert {"source": "order-api", "target": "order-db-proxy"} in result[
-        "edges"
-    ]
+def test_topology_walks_dependencies(runtime):
+    result = runtime.tools.service_topology("order-api")
+    assert result["depends_on"] == ["order-db-proxy", "payment-api"]
+    assert result["used_by"] == ["notification"]
 
 
-def test_all_agent_tools_have_validated_arguments(runtime):
-    from pydantic import BaseModel
+def test_mcp_server_lists_only_read_tools_and_answers(runtime):
+    from oncall_agent.diagnosers.mcp_tools import mcp_tools
 
-    definitions = runtime.tools.definitions()
-    assert len(definitions) == 5
-    assert all(issubclass(tool.args_schema, BaseModel) for tool in definitions)
-    assert not any("restart" in tool.name for tool in definitions)
+    async def round_trip():
+        async with mcp_tools(runtime.settings) as tools:
+            by_name = {tool.name: tool for tool in tools}
+            metrics = await by_name["get_metrics"].ainvoke(
+                {"args": {"service": "order-db-proxy"}}
+            )
+            bad = await by_name["get_metrics"].ainvoke(
+                {"args": {"service": "not-a-service"}}
+            )
+            return by_name, metrics, bad
 
-
-def test_real_stdio_mcp_round_trip(runtime):
-    runtime.tools.use_mcp = True
-    assert runtime.tools.metrics("order-db-proxy")["state"] == "degraded"
-    assert runtime.tools.logs("order-db-proxy")
-    assert runtime.tools.query("SELECT COUNT(*) AS count FROM orders") == [
-        {"count": 3}
-    ]
+    tools, metrics, bad = asyncio.run(round_trip())
+    assert set(tools) == {
+        "get_metrics",
+        "search_logs",
+        "query_orders",
+        "search_runbooks",
+        "service_topology",
+    }
+    assert all(tool.args_schema["type"] == "object" for tool in tools.values())
+    assert '"degraded"' in metrics
+    assert "error" in bad.lower() or "valid" in bad.lower()

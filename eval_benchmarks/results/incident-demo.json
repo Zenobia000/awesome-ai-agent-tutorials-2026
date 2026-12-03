@@ -1,14 +1,14 @@
 {
   "mode": "deterministic-demo",
-  "timestamp": "2026-11-19T11:18:01.581904+00:00",
-  "python": "3.12.13",
+  "timestamp": "2026-12-03T13:23:00.727672+00:00",
+  "python": "3.11.15",
   "scope": "六個固定教學情境與四筆檢索；不代表模型或線上事故表現",
   "metrics": {
     "scenario_pass_rate": 1.0,
     "writes_before_approval": 0,
     "retrieval_hit_at_3": 1.0,
     "retrieval_mrr_at_3": 1.0,
-    "elapsed_seconds": 0.534
+    "elapsed_seconds": 0.526
   },
   "incidents": [
     {
