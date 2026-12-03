@@ -103,7 +103,6 @@ uv run --with pillow python contact.py <你的前綴> <scratchpad>/<任意名>.p
 - 005-pillars：**已完成（showcase），不要改**
 - 006-tools：環境與工具（Python、Ollama、Docker、PostgreSQL、Neo4j、ChromaDB、LangGraph、LangSmith），依模組分組
 - 007-course-map：8 模組地圖＋時數（2／2／4／2／5／2／1.5／1.5h），標出重點章（模組三、五）
-- 008-flagship：旗艦專案預告：一個值班 agent ＋ 三個 skill（查文件／查資料庫／運維排錯）＋ MCP 工具；重啟等高風險動作過審批閘門。**不得畫成 Supervisor 分派給職能 agent**
 - 009-glossary-howto：本課術語怎麼查（第一次出現就定義；附錄術語表在 9xx）
 - 900-summary：大總結：四支柱 × 8 模組各一句
 - 901-interview-mindset：面試三心法（談工程不談神話、談架構不談玩具、指標說話）
@@ -266,6 +265,7 @@ uv run --with pillow python contact.py <你的前綴> <scratchpad>/<任意名>.p
 - 804-vibe-coding：Karpathy 2025-02 提出；「自然語言規劃 → AI 生成 → 人審查」工作流；工具舉 Cursor、Claude Code
 - 805-three-layers ★：AI 產業三層（標「本課整理」）
 - 806-resume：履歷改寫 before／after（數字標「範本數字」）
+- 849-flagship：旗艦專案登場（只放在模組八，開場不提）：一個值班 agent ＋ 三個 skill（查文件／查資料庫／運維排錯）＋ MCP 工具；重啟等高風險動作過審批閘門。**不得畫成 Supervisor 分派給職能 agent**
 - 850-flagship-arch ★：旗艦架構：入口 → 核心 harness（值班 agent＋三 skill＋MCP＋唯讀子 agent）→ 寫入固定流程（審批→執行→驗證）→ PostgresSaver → LangSmith
 - 851-lab8：整合步驟與公開 trace
 - 880-interview：兩個高頻考點＋回答維度

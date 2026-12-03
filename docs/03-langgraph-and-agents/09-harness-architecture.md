@@ -4,6 +4,8 @@
 
 讀完本章，你應該能解釋為什麼「主管 agent → 文件／資料庫／運維 agent」的切法被點名為反模式，能估算多 agent 大約貴多少，也能為一個新任務選出模式與框架。
 
+> **對應教材**：[模組五 `module-05-agent-harness`](../../modules/module-05-agent-harness/)。先讀 [`00_concepts.md`](../../modules/module-05-agent-harness/00_concepts.md)，再跑 `06_harness`、`07_openai_agents_sdk`、`08_claude_agent_sdk`、`09_crewai_multiagent`、`10_framework_map`。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組五（5xx 頁）。
+
 ---
 
 ## 9.1 Harness 是一個迴圈加上整套配備，2026 年三大廠的旗艦都長這樣
@@ -392,3 +394,7 @@ flowchart LR
 - Cognition：〈Don't Build Multi-Agents〉（2025-06-12）、〈Multi-Agents: What's Actually Working〉（2026-04-22）
 - LangChain：〈Deep Agents〉（2025-07-30）、〈Agent frameworks, runtimes, and harnesses — oh my!〉（2025-10-25）、〈Improving Deep Agents with harness engineering〉（2026-02-17）、官方文件〈Multi-agent〉
 - Agent Skills 開放規格：agentskills.io
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

@@ -2,6 +2,8 @@
 
 **本章結論**：向量檢索只會找「長得像問題」的片段，所以有兩種題它天生答不好：要串好幾個事實的多跳題，和要看完整份語料的全貌題。知識圖譜把文字裡「誰跟誰有什麼關係」抽出來存成節點與有型別的邊，問問題時沿著邊走，中間那幾段長得像不像問題就不重要了。代價全部落在建圖：要先定 schema、讓 LLM 抽三元組、做實體消歧，而圖只知道你設計它知道的事。「GraphRAG」這個詞底下其實有兩派：Microsoft GraphRAG 預先寫好社群報告、查詢時讀報告；Neo4j 系用 Cypher 沿關係走。本課 Lab 走後者，兩派都以模組三的向量檢索當入口。
 
+> **對應教材**：[模組四 `module-04-graphrag`](../../modules/module-04-graphrag/)。先讀 [`00_concepts.md`](../../modules/module-04-graphrag/00_concepts.md)，再跑 `01_extract_triples`、`02_graph_networkx`、`03_neo4j_cypher`、`04_graph_vs_vector`。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組四（4xx 頁）。
+
 ---
 
 ## 6.1 向量 RAG 答不好兩種題：多跳關係與全局總結
@@ -377,3 +379,7 @@ flowchart TB
 - Edge et al.（2024）〈From Local to Global: A Graph RAG Approach to Query-Focused Summarization〉，arXiv:2404.16130。
 - Microsoft GraphRAG 文件：Default Indexing Dataflow、Global／Local／DRIFT Search。
 - Tomaž Bratanič〈Implementing 'from local to global' GraphRAG with Neo4j and LangChain〉、〈Integrating Microsoft GraphRAG into Neo4j〉（Neo4j Developer Blog，2024）。
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

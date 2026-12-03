@@ -2,6 +2,8 @@
 
 **本章結論**　到了第三部，你的 agent 已經會在迴圈裡呼叫工具，但每個工具都是你親手為某一個框架、某一家模型寫的轉接程式。MCP（Model Context Protocol，模型上下文協定）把這件事標準化：工具寫成一支 Server，任何支援 MCP 的 AI 應用都能接上，N 個應用乘 M 個工具的整合工作因此降成 N 加 M。MCP 不會讓模型變聰明，它改的是模型能看到的輸入，權重一個都沒動；它也不替你管權限，工具能碰你的資料，信任邊界要自己畫。本章後半處理另一個上線時一定會遇到的問題：流程該畫在 Dify、n8n 這類低代碼畫布上，還是寫成 LangGraph 程式碼。判準只有一條，看執行路徑是事先畫得出來，還是要模型依狀態決定。
 
+> **對應教材**：[模組七 `module-07-mcp`](../../modules/module-07-mcp/)。先讀 [`00_concepts.md`](../../modules/module-07-mcp/00_concepts.md)，再跑 `01_mcp_client`、`02_excel_agent`、`03_mcp_in_practice`。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組七（7xx 頁）。
+
 ---
 
 ## 10.1 MCP 把 N×M 個客製接頭降成 N＋M 個標準介面
@@ -401,3 +403,7 @@ MCP 是 AI 應用和工具之間的標準協定，把 N×M 個客製接頭降成
 - Hugging Face，〈MCP Course — Unit 1: Key Concepts and Terminology〉，huggingface.co/learn/mcp-course/unit1/key-concepts
 - modelcontextprotocol.io，〈What is the Model Context Protocol (MCP)?〉與〈Architecture overview〉
 - Anthropic，〈Building effective agents〉，2024，anthropic.com/engineering/building-effective-agents
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

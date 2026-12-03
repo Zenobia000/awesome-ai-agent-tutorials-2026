@@ -2,6 +2,8 @@
 
 **本章結論**　LLM 應用壞掉時不會丟例外，只會用篤定的語氣答錯，所以上線後要做兩件事：用 trace 把每一次請求的每一步錄下來，用 eval 拿一份固定考題在每次改版前後各考一次。這兩件事你在訓練模型時早就做過，trace 對應 profiler 的耗時瀑布圖，eval 對應驗證集與「新 checkpoint 不能比舊的差」。真正新的難題只有一個：LLM 的輸出沒有唯一正確答案，常要請另一個 LLM 當評審，而這位評審本身是一個會犯錯的分類器，必須先拿人工標註校準。工具方面，可觀測性平台這兩年接連被收購，選哪一家之外，更重要的是資料走 OpenTelemetry 標準，換家時不必重寫。
 
+> **對應教材**：[模組八 `module-08-eval-career`](../../modules/module-08-eval-career/)。先讀 [`00_concepts.md`](../../modules/module-08-eval-career/00_concepts.md)，再跑 `01_llm_as_judge`、`02_regression_eval`、`03_langfuse`、`04_opik`。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組八（8xx 頁）。
+
 ---
 
 ## 11.1 LLM 應用壞掉時不報錯，所以要錄下每一步並定期考試
@@ -370,3 +372,7 @@ LLM 應用壞掉時不報錯，所以要用 trace 錄下每一步、用 eval 定
 - Hamel Husain、Shreya Shankar，〈AI Evals: Everything You Need to Know〉，2026，hamel.dev/blog/posts/evals-faq/
 - Anthropic，〈Demystifying evals for AI agents〉，2026，anthropic.com/engineering/demystifying-evals-for-ai-agents
 - LangSmith 官方文件，〈Observability concepts〉，docs.langchain.com/langsmith/observability-concepts
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

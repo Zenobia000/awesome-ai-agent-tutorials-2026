@@ -2,6 +2,8 @@
 
 **本章結論**：提示詞（prompt）不是命令，而是條件：它改變模型後面每一步的機率分佈，所以好提示詞的標準是「讓你要的輸出機率最高、變異最小」，寫法要像一份可維護、可測試的輸入規格。思維鏈（CoT）有效，是因為多寫出來的 token 就是多出來的計算步驟；推理模型把這件事訓練進去了，提示詞的重心因此從「教它怎麼想」轉成「寫清楚怎樣算對」。同一個「指令與資料在同一條 token 序列」的事實，讓 prompt injection 無法靠標籤根除，防禦必須疊層，最後一道是權限。輸出端則用約束解碼保證格式、用 Pydantic 驗證業務規則；格式可以保證，內容正確與否只能靠評估集量。
 
+> **對應教材**：[模組二 `module-02-prompt-structured`](../../modules/module-02-prompt-structured/)。先讀 [`00_concepts.md`](../../modules/module-02-prompt-structured/00_concepts.md)，再跑 `01_prompt_basics` 到 `06_eval_prompts` 共 6 本（Lab 2 是 `05_text2sql`）。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組二（2xx 頁）。
+
 ---
 
 ## 2.1 提示詞是改變條件分佈的輸入規格，結構化之後才穩、才能測
@@ -482,3 +484,7 @@ class SQLGenerationResult(BaseModel):
 - Anthropic〈Prompting best practices〉〈Structured outputs〉〈Mitigate jailbreaks and prompt injections〉官方文件
 - OWASP〈LLM01:2025 Prompt Injection〉；Simon Willison〈Delimiters won't save you from prompt injection〉
 - Per Jacobsson〈Getting AI to write good SQL: Text-to-SQL techniques explained〉，Google Cloud Blog（2025）
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

@@ -4,6 +4,8 @@
 
 讀完本章，你應該能回答：為什麼正式環境要用 `PostgresSaver` 而不是 `InMemorySaver`；恢復執行時哪段程式會再跑一次、這對副作用意味著什麼；以及一個寫入工具從被模型提議到真正執行之間，要經過哪幾道檢查。
 
+> **對應教材**：[模組五 `module-05-agent-harness`](../../modules/module-05-agent-harness/)。先讀 [`00_concepts.md`](../../modules/module-05-agent-harness/00_concepts.md)，再跑 `04_state_checkpoint`、`05_human_approval`。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組五（5xx 頁）。
+
 ---
 
 ## 8.1 Checkpointer 每一步存檔，記憶、時光旅行與人在回路都建立在它上面
@@ -378,3 +380,7 @@ Checkpointer 在每個 super-step 存檔，同一機制撐起跨回合記憶（�
 - LangChain 官方文件〈Human-in-the-loop〉（`HumanInTheLoopMiddleware`）
 - OpenAI〈A practical guide to building agents〉：高風險動作要觸發人工監督
 - Chip Huyen〈Agents〉（2025-01-07）：工具三分類與失敗模式
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

@@ -82,3 +82,7 @@ flowchart LR
 環境準備見 [模組五 README](../../modules/module-05-agent-harness/README.md)：主環境 `uv sync --group m5`，本機模型用 Ollama 的 `qwen2.5:3b` 與 `bge-m3`；`09_crewai_multiagent` 要在獨立的相容環境 `.venv-compat` 執行。旗艦專案的啟動方式見 [專案 README](../../projects/incident-autonomous-agent/README.md)，預設 `demo` 模式不需要 Ollama、Docker 或金鑰。
 
 本部對應的投影片是 [`deck.pdf`](../slides/deck/deck.pdf) 的模組五（500–599 頁）。下一部（第 10–12 章）接著處理上線：用 MCP 把系統功能接成工具、用 trace 與評估確認 agent 真的做對了。
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

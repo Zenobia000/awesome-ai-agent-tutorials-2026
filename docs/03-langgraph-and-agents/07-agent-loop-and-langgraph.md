@@ -4,6 +4,8 @@
 
 讀完本章，你應該能說清楚三件事：tool calling 的三則訊息各是誰產生的；什麼時候該用固定的 workflow、什麼時候才值得交給 agent；以及 State、Node、Edge、Reducer 各自解決了手寫迴圈的哪個痛點。
 
+> **對應教材**：[模組五 `module-05-agent-harness`](../../modules/module-05-agent-harness/)。先讀 [`00_concepts.md`](../../modules/module-05-agent-harness/00_concepts.md)，再跑 `01_react_from_scratch`、`02_function_calling_loop`、`03_rag_as_tool`、`04_state_checkpoint`、`10_framework_map`。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組五（5xx 頁）。
+
 ---
 
 ## 7.1 Agent 就是把 f(x) 放進迴圈，模型只負責決定下一步
@@ -462,3 +464,7 @@ Agent 是把模型放進迴圈：模型只負責寫出「下一步要呼叫哪�
 - Thorsten Ball〈How to Build an Agent〉（2025-04-15）：從聊天迴圈逐步長出 agent
 - LangGraph 官方文件〈Graph API overview〉〈Workflows and agents〉〈Thinking in LangGraph〉；LangChain〈Agents〉與 v1 release notes
 - Hugging Face Transformers 文件〈Tool use〉（chat_extras）：用開源模型看 tool call 的 token 長相
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

@@ -84,3 +84,7 @@ flowchart LR
 | 第 3 章 | [module-06-lora](../../modules/module-06-lora/) | [00_concepts.md](../../modules/module-06-lora/00_concepts.md) | `01_peft_finetune`（Lab 6）、`02_merge_and_serve`、`03_when_not_to_finetune` |
 
 notebook 的套件版本與驗證日期寫在各模組的 `README.md`；投影片完整版見 [deck.pdf](../slides/deck/deck.pdf)。
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

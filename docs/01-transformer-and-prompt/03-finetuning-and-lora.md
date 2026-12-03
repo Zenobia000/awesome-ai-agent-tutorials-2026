@@ -2,6 +2,8 @@
 
 **本章結論**：決定要不要微調之前，先問模型缺的是「知道什麼」還是「怎麼回答」。缺知識改輸入（RAG），缺行為才改權重；而且要先用提示詞試過、仍不穩或太長太貴，才輪到微調。LoRA 凍結原本的權重 W，只在旁邊學一個低秩的更新量 ΔW = B·A，可訓練參數通常不到 1%，省下的主要是梯度與優化器狀態的記憶體；它在中小型指令資料、且加在所有層時可以接近全量微調，資料量大或做繼續預訓練時會落後，代價換來的是忘得比較少。微調資料本質上是套完 chat template 的監督標籤，模板對不上時 loss 照樣下降，問題要到推理時才看得出來。訓練完把 B·A 加回 W 就是一個普通模型，推理零額外延遲；QLoRA 訓練出的 adapter 必須合併回原精度基座。
 
+> **對應教材**：[模組六 `module-06-lora`](../../modules/module-06-lora/)（章號和模組號不同：微調在課程裡排在 agent 之後，講義則放進第一部模型層）。先讀 [`00_concepts.md`](../../modules/module-06-lora/00_concepts.md)，再跑 `01_peft_finetune`（Lab 6）、`02_merge_and_serve`、`03_when_not_to_finetune`。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組六（6xx 頁）。
+
 ---
 
 ## 3.1 先判斷缺知識還是缺行為：微調教的是「怎麼說」，不是「知道什麼」
@@ -457,3 +459,7 @@ flowchart LR
 - Sebastian Raschka〈Finetuning Large Language Models〉〈Practical Tips for Finetuning LLMs Using LoRA〉
 - OpenAI〈Optimizing LLM Accuracy〉；Hugging Face PEFT〈LoRA conceptual guide〉與 Transformers〈Chat templates〉文件
 - LLaMA-Factory 官方文件：資料格式、SFT、模型合併與量化
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>

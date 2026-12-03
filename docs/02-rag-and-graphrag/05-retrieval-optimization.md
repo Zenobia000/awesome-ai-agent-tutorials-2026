@@ -2,6 +2,8 @@
 
 **本章結論**：關鍵字檢索（BM25）與向量檢索各有一塊看不見的地方，一方的強項正是另一方的盲區，所以正式的檢索管線一律兩路並行，用 RRF 依名次融合；這也是本課專案規則要求「任何檢索管線都要有 Dense＋Sparse 搭配 RRF 的 fallback」的原因。融合後的候選再交給 cross-encoder 精排，只讓 3–5 段進 prompt。其餘技巧（父子片段、文件轉問答、語意萃取、補上下文、表格轉 Markdown、檢索後自評）都在回答同一個問題：搜尋用的單位與餵給模型的單位，要不要分開。LLM 生成的索引卡和問題只能當搜尋入口，命中後回傳原文；生成的問題直接混進向量池反而會搶走名次，另開一路用 RRF 合併才有效。每一招都要用題庫量過才算數，本課就實測到 HyDE 讓語意題變差。
 
+> **對應教材**：[模組三 `module-03-rag`](../../modules/module-03-rag/)。先讀 [`00_concepts.md`](../../modules/module-03-rag/00_concepts.md)，再跑 `04_hybrid_rrf`、`05_rerank_and_query`、`06_rag_eval`（Lab 3）、`07_llamaindex`，選讀 `08_pdf_parsing`、`09_semantic_extraction_nq1d`。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組三（3xx 頁）。
+
 ---
 
 ## 5.1 BM25 抓字面、向量抓語意，兩者的盲區剛好互補
@@ -433,3 +435,7 @@ BM25 與向量檢索的盲區互補，正式管線一律兩路並行、用 RRF �
 - 投影片：[deck.pdf](../slides/deck/deck.pdf) 模組三「BM25 與向量的盲區」到「面試：RAG 檢索」。
 - Asai et al.（2023）〈Self-RAG〉，arXiv:2310.11511；Yan et al.（2024）〈Corrective Retrieval Augmented Generation〉，arXiv:2401.15884。
 - Anthropic（2024-09-19）〈Introducing Contextual Retrieval〉。
+
+---
+
+<sub>© 2026 桑尼資料科學 版權所有。本教材以 [MIT License](../../LICENSE) 釋出，轉載、改編請保留此聲明。</sub>
