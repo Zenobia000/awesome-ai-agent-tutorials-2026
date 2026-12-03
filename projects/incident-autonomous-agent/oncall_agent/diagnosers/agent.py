@@ -11,6 +11,7 @@ import asyncio
 import json
 import os
 
+from course_utils.llm import primary_endpoint
 from deepagents import create_deep_agent
 from deepagents.backends import StateBackend
 from deepagents.backends.utils import create_file_data
@@ -36,14 +37,14 @@ class AgentDiagnoser:
     name = "deep-agent"
 
     def __init__(self, settings):
+        # Same rule as the rest of the course: CLOUD_API_KEY set -> cloud
+        # API, otherwise local Ollama. ONCALL_MODEL may override the model.
+        endpoint = primary_endpoint()
+        self.endpoint = endpoint.name
         self.model = ChatOpenAI(
-            # Empty values in .env count as unset.
-            model=os.getenv("ONCALL_MODEL")
-            or os.getenv("LOCAL_MODEL")
-            or "qwen2.5:3b",
-            base_url=os.getenv("LOCAL_BASE_URL")
-            or "http://localhost:11434/v1",
-            api_key=os.getenv("ONCALL_MODEL_API_KEY") or "ollama",
+            model=os.getenv("ONCALL_MODEL") or endpoint.model,
+            base_url=endpoint.base_url,
+            api_key=endpoint.api_key,
             timeout=60,
             max_retries=0,
             temperature=0,
@@ -92,11 +93,11 @@ class AgentDiagnoser:
             )
         if result.get("structured_response") is not None:
             return Diagnosis.model_validate(result["structured_response"])
-        # Small local models sometimes answer in prose instead of calling the
-        # response tool. Re-extract with provider JSON schema; never
-        # invent a diagnosis.
+        # Small models sometimes answer in prose instead of calling the
+        # response tool. Re-extract through a forced tool call (works on
+        # providers without json_schema, e.g. DeepSeek); never invent one.
         extractor = self.model.with_structured_output(
-            Diagnosis, method="json_schema"
+            Diagnosis, method="function_calling"
         )
         report = result["messages"][-1].content
         structured = await extractor.ainvoke(
