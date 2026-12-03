@@ -92,14 +92,14 @@ incident-autonomous-agent/
 
 live 模式中兩種協定各管一件事：**MCP** 決定工具從哪來（agent 連上 `mcp_server.py`，用 `list_tools` 拿到工具與 schema）；**function calling** 決定模型這一步要呼叫哪個工具。`diagnosers/mcp_tools.py` 是兩者之間的橋。
 
-## Live：接上本機模型
+## Live：接上真的模型
 
-```bash
-ollama pull qwen2.5:3b
-ollama pull bge-m3
-```
+模型端點跟課程其他地方用同一條規則（`course_utils.primary_endpoint()`）：根目錄 `.env` 填了 `CLOUD_API_KEY` 就走雲端 API，沒填就走本機 Ollama。
 
-在根目錄 `.env` 設定 `ONCALL_MODE=live`（模型位址沿用 `LOCAL_BASE_URL`，模型名稱可用 `ONCALL_MODEL` 覆寫），再執行同一個 `serve` 指令。模型須支援工具呼叫；小模型可能查不出結果，但不管它說什麼，寫入都要經過審批。
+- **沒有 GPU：用 API。** 在 `.env` 填 `CLOUD_API_KEY`，例如 OpenAI 用 `CLOUD_BASE_URL=https://api.openai.com/v1`、`CLOUD_MODEL=gpt-4.1-mini`。
+- **本機：用 Ollama。** `ollama pull qwen2.5:3b` 與 `ollama pull bge-m3`，不填 `CLOUD_API_KEY`。
+
+再設定 `ONCALL_MODE=live`，執行同一個 `serve` 指令。`ONCALL_MODEL` 可以覆寫模型名稱；模型必須支援工具呼叫。embedding 依課程慣例只走本機，只用 API 時 runbook 檢索會降級成 BM25（結果會標示 `bm25-fallback`）。不管模型說什麼，寫入都要經過審批。
 
 ## PostgreSQL：關掉程式後繼續審批
 
