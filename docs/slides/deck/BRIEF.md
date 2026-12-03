@@ -96,7 +96,7 @@ uv run --with pillow python contact.py <你的前綴> <scratchpad>/<任意名>.p
 ★＝本章主視覺。內容細節回 `sources/` 與課綱核對。
 
 ### 前綴 0xx 開場、9xx 收尾
-- 001-cover：「AI Agent 與大模型全棧工程師」＋「20 小時實戰」；一個大圓（模型）被方與三角環繞的構圖
+- 001-cover：「AI Agent 與大模型 AI 應用全端工程」＋「20 小時實戰」；一個大圓（模型）被方與三角環繞的構圖
 - 002-why：模型本身的三個缺口（沒有長期記憶、不能動手操作外部、知識有截止日）→ 四支柱各補哪個
 - 003-prereq：先備自我檢核：softmax、embedding 層、反向傳播、遷移學習、Python 基礎（打勾清單＋每項一句「會到什麼程度」）
 - 004-dl-to-agent ★：從深度學習到 Agent 的地圖：左欄「你會的」（softmax 分類器、embedding、RNN、遷移學習、訓練迴圈），右欄「這門課補的」（LLM、RAG、微調、Agent 迴圈、MCP），連線

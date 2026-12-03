@@ -44,7 +44,7 @@ PER_PAGE = {
     "599z-m6-prelude": [('<div class="ttl">LoRA 微調與私有化部署</div>', '<div class="ttl">改它的習慣：微調</div>'), ('<div class="kick">模組 6</div>', '<div class="kick">第 6 步</div>')],
     "699z-m7-prelude": [('<div class="ttl">MCP 與低代碼</div>', '<div class="ttl">接上外部工具：MCP</div>'), ('<div class="kick">模組 7</div>', '<div class="kick">第 7 步</div>')],
     "799z-m8-prelude": [('<div class="ttl">轉職衝刺</div>', '<div class="ttl">上線後盯著</div>'), ('<div class="kick">模組 8</div>', '<div class="kick">第 8 步</div>')],
-    "001-cover": [("20 小時實戰", "精簡版"),
+    "001-cover": [("20 小時實戰", "從零看懂 Agent"),
                   ("從你已經會的深度學習出發，<br>一路做到能上線、能審批、看得見的 Agent 系統。",
                    "不必先懂 agent：從你用過的產品出發，<br>看懂能上線、能審批、看得見的 Agent 系統。")],
     "106-next-token": [("分佈變尖或變平（下一頁）", "分佈變尖或變平")],
@@ -94,7 +94,7 @@ def main() -> None:
         assets.symlink_to("../deck/assets")
     shutil.copy(FULL / "index.html", ROOT / "index.html")
     build = (FULL / "build.py").read_text(encoding="utf-8").replace(
-        "AI Agent 與大模型全棧工程師：20 小時實戰", "AI Agent 入門：精簡版")
+        "AI Agent 與大模型 AI 應用全端工程：20 小時實戰", "AI Agent 與大模型 AI 應用全端工程")
     (ROOT / "build.py").write_text(build, encoding="utf-8")
     print(f"[make_lite] {len(PAGES)} 頁 → {OUT}")
     subprocess.run([sys.executable, str(ROOT / "build.py"), *sys.argv[1:]], check=True)

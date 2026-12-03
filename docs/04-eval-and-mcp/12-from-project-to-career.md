@@ -156,7 +156,7 @@ flowchart LR
 
 ## 12.5 AI 工程師站在 API 線之上，你的差異化是能往下延伸
 
-求職前先弄清楚自己站在哪裡。本課把 AI 產業切成三層，這是本課自己整理的分法，不是業界共識：最下層是基礎模型層，做算力、框架、基座模型的預訓練與通用評測；中間是 AI 產品製造與全棧應用層，做出能上線的產品，包括提示、RAG、agent，加上產品自己的資料與評估；最上層是 AI 產品的使用者，用現成產品，主要靠寫提示詞。AI 工程師站在中間那層。
+求職前先弄清楚自己站在哪裡。本課把 AI 產業切成三層，這是本課自己整理的分法，不是業界共識：最下層是基礎模型層，做算力、框架、基座模型的預訓練與通用評測；中間是 AI 產品製造與全端應用層，做出能上線的產品，包括提示、RAG、agent，加上產品自己的資料與評估；最上層是 AI 產品的使用者，用現成產品，主要靠寫提示詞。AI 工程師站在中間那層。
 
 切分的依據來自 swyx 在〈The Rise of the AI Engineer〉提出的「API 線」：線的一側是做預訓練與通用 benchmark 的 ML 研究員與 ML 工程師，另一側是在 API 之上做產品、擁有產品特定資料與評估的 AI 工程師。站在線上側的人不必自己訓練基礎模型，但必須擁有產品的資料與評估，這正是第 11 章的內容。
 
@@ -166,7 +166,7 @@ flowchart LR
 %%{init: {'theme':'base','themeVariables':{'fontFamily':'Noto Sans TC, Helvetica, Arial, sans-serif','fontSize':'15px','primaryColor':'#FFFFFF','primaryTextColor':'#051C2C','primaryBorderColor':'#051C2C','lineColor':'#7A8B99','secondaryColor':'#F0F3F7','tertiaryColor':'#F0F3F7','clusterBkg':'#F7F9FB','clusterBorder':'#C5CED6','edgeLabelBackground':'#FFFFFF','actorBkg':'#FFFFFF','actorBorder':'#051C2C','noteBkgColor':'#F0F3F7','noteBorderColor':'#C5CED6'}}}%%
 flowchart TB
     L3["第三層　AI 產品使用者<br/>主要靠寫提示詞"]
-    L2["第二層　產品與全棧應用<br/>prompt、RAG、agent、評估"]
+    L2["第二層　產品與全端應用<br/>prompt、RAG、agent、評估"]
     API["API 線"]
     L1["第一層　基礎模型<br/>預訓練、通用 benchmark"]
     L3 --- L2
