@@ -326,7 +326,7 @@ flowchart LR
 
 <sub>資料來源：本課整理；改繪自投影片「外殼用流程圖，核心用 harness」與模組五 `00_concepts.md` 第 8 節。</sub>
 
-旗艦專案的 `live` 模式就是這張圖的實作。第 8 章的五節點固定圖是外殼；`investigate` 那一格裡，`harness.py` 用 `create_deep_agent` 組出調查核心：三個 skills（`doc-rag`、`text2sql`、`ops-runbook`）、一個唯讀的 `hypothesis-reader` 子 agent（「唯讀查證一個故障假設，回傳證據與反證」）、`AGENTS.md` 記憶，工具全部唯讀並透過 stdio MCP 讀資料。它的 system prompt 寫明「禁止聲稱已執行修復，實際寫入由外層 LangGraph 審批流程處理」，而且最後必須交出 `Diagnosis` 結構；若小模型沒交出結構化結果，程式改用供應商的 JSON schema 重新整理，驗證仍失敗就停止，**不會因此自動放行任何操作**。Deep Agents 的檔案是 checkpoint 內的虛擬檔案，不掛載主機檔案系統，也不提供 shell。
+旗艦專案的 `live` 模式就是這張圖的實作。第 8 章的五節點固定圖是外殼；`investigate` 那一格裡，`diagnosers/agent.py` 用 `create_deep_agent` 組出調查核心：三個 skills（`doc-rag`、`text2sql`、`ops-runbook`）、一個唯讀的 `hypothesis-reader` 子 agent（「唯讀查證一個故障假設，回傳證據與反證」）、`AGENTS.md` 記憶；工具全部唯讀，agent 連上專案的 stdio MCP server，用 `list_tools` 載入（`diagnosers/mcp_tools.py` 把 MCP 工具轉成 function calling 工具）。它的 system prompt 寫明「禁止聲稱已執行修復，實際寫入由外層 LangGraph 審批流程處理」，而且最後必須交出 `Diagnosis` 結構；若小模型沒交出結構化結果，程式改用供應商的 JSON schema 重新整理，驗證仍失敗就停止，**不會因此自動放行任何操作**。Deep Agents 的檔案是 checkpoint 內的虛擬檔案，不掛載主機檔案系統，也不提供 shell。
 
 這個架構和課綱原本的「Supervisor → DocAgent／DBAgent／OpsAgent」對照，差別一目了然。原本的三個職能 agent，現在是三個 skill 加一組 MCP 工具；原本 OpsAgent 的寫入，現在是外層固定圖的 approve → execute → verify；原本 supervisor 的路由，現在交給單一 agent 自己判斷，必要時依假設開唯讀子 agent。Postgres checkpointer、人工審批、tracing 這些工程元素全部保留，只是換了位置。
 
@@ -387,7 +387,7 @@ flowchart LR
 - Claude Agent SDK：[`08_claude_agent_sdk.ipynb`](../../modules/module-05-agent-harness/08_claude_agent_sdk.ipynb)
 - 多 agent 三種拆法實測：[`09_crewai_multiagent.ipynb`](../../modules/module-05-agent-harness/09_crewai_multiagent.ipynb)
 - 框架行數與控制權對照：[`10_framework_map.ipynb`](../../modules/module-05-agent-harness/10_framework_map.ipynb)
-- 旗艦專案的 harness 核心：[`oncall_agent/harness.py`](../../projects/incident-autonomous-agent/oncall_agent/harness.py)、[`skills/ops-runbook/SKILL.md`](../../projects/incident-autonomous-agent/skills/ops-runbook/SKILL.md)
+- 旗艦專案的 harness 核心：[`oncall_agent/diagnosers/agent.py`](../../projects/incident-autonomous-agent/oncall_agent/diagnosers/agent.py)、[`skills/ops-runbook/SKILL.md`](../../projects/incident-autonomous-agent/skills/ops-runbook/SKILL.md)
 - 投影片 PDF：[`deck.pdf`](../slides/deck/deck.pdf)（模組五 520–527、540–545、553 頁）
 - Anthropic：〈Effective context engineering for AI agents〉（2025-09-29）、〈Equipping agents for the real world with Agent Skills〉（2025-10-16）、〈How we built our multi-agent research system〉（2025-06-13）、〈Scaling Managed Agents〉（2026-04-08）
 - claude.com：〈Building multi-agent systems: When and how to use them〉（2026-01-23）、〈Multi-agent coordination patterns〉（2026-04-10）

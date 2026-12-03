@@ -62,7 +62,7 @@ flowchart TB
 
 <sub>資料來源：`projects/incident-autonomous-agent/README.md`；改繪自投影片「旗艦專案：一個 agent，加一條審批流程」。</sub>
 
-每個零件都能對回前面某一章。`doc-rag` skill 用的是第 5 章的混合檢索加 RRF，配上第 6 章 Neo4j 的服務依賴拓撲；`text2sql` skill 延續第 2 章的結構化輸出，用 Pydantic 驗證、只准 `SELECT`；`ops-runbook` skill 把排錯步驟寫成按需載入的說明；日誌、監控、訂單資料經第 10 章的 stdio MCP 讀取；可疑原因各開一個唯讀子 agent 平行查證，這是第 9 章講的「依假設切子 agent」，而不是依職能切出 DocAgent、DBAgent、OpsAgent；審批流程用第 8 章的 LangGraph `interrupt`，狀態存進 `PostgresSaver`，關掉程式後仍能接著審批；所有 graph 呼叫都明確設定 `recursion_limit`，因為 langgraph 1.1.4 之後的預設值是 10,007，預設值擋不住死循環。
+每個零件都能對回前面某一章。`doc-rag` skill 用的是第 5 章的混合檢索加 RRF，配上第 6 章的圖思維：用 networkx 沿服務依賴往下找根因候選；`text2sql` skill 延續第 2 章的結構化輸出，用 Pydantic 驗證、只准 `SELECT`；`ops-runbook` skill 把排錯步驟寫成按需載入的說明；五個唯讀工具由第 10 章的 stdio MCP server 提供，agent 用 `list_tools` 載入；可疑原因各開一個唯讀子 agent 平行查證，這是第 9 章講的「依假設切子 agent」，而不是依職能切出 DocAgent、DBAgent、OpsAgent；審批流程用第 8 章的 LangGraph `interrupt`，狀態存進 `PostgresSaver`，關掉程式後仍能接著審批；所有 graph 呼叫都明確設定 `recursion_limit`，因為 langgraph 1.1.4 之後的預設值是 10,007，預設值擋不住死循環。
 
 為什麼不照課綱原本的設計，用一個 Supervisor 把任務分派給 DocAgent、DBAgent、OpsAgent 三個職能 agent？理由有兩個，都在第 9 章講過，這裡用數字再看一次。第一是 2026 年的業界預設：Anthropic、OpenAI、LangChain 和多家企業 SRE 產品都以「單一 agent 加 skills、子 agent 與 MCP」的 harness 為預設，按職能切 agent 被點名為反模式；子 agent 仍然有用，但用在隔離 context、平行查證這類需要時才開的地方。第二是成本：同一個「查 502 根因」的小任務，本課在 `09_crewai_multiagent.ipynb` 用本機小模型各跑一次，單一 agent 用了 1,356 tokens、2 次請求，依角色硬拆成 4 個 agent 用了 13,212 tokens、28 次請求，約 9.7 倍，三版都找對了根因。這是本課小任務的單次實測，和 Anthropic 多智能體研究系統報告的「約 15 倍」是不同條件下的兩個數字，不能混為一談；但方向一致：多 agent 的 token 代價是倍數級的，要有足夠的任務價值才值得付。
 
