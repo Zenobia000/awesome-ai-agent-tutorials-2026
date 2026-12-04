@@ -2,7 +2,7 @@
 
 **本章結論**：大型語言模型（Large Language Model，LLM）是一個輸出類別等於整個詞表的 softmax 分類器，生成文字就是把這個分類器跑成迴圈，一次猜一個 token。從這個定義可以直接推出三個工程後果：計費與 context 上限都按 token 算；attention 讓 context 的成本隨長度平方成長；模型是無狀態的純函數，「記得對話」靠的是每次重送整段歷史。溫度只控制抽樣的隨機性，不控制對錯，所以幻覺要靠提供資料與驗證來壓，不是調參數。部署上，開放權重與商業 API 的差別只在參數檔放在誰那裡，兩者都能用同一個 OpenAI 相容介面呼叫。
 
-> **對應教材**：[模組一 `module-01-llm-local`](../../modules/module-01-llm-local/)。先讀 [`00_concepts.md`](../../modules/module-01-llm-local/00_concepts.md)，再跑 `01_tokens` 到 `08_litellm_and_cost` 共 8 本（Lab 1 是 `05_dual_track`）。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組一（1xx 頁）。
+> **對應教材**：[模組一 `module-01-llm-local`](../../modules/module-01-llm-local/)。先讀 [`00_concepts.md`](../../modules/module-01-llm-local/00_concepts.md)，再跑 `01_tokens` 到 `08_next_token` 共 8 本（Lab 1 是 `03_dual_track`）。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組一（1xx 頁）。
 
 > **課前影片（5 分鐘）**：讀這一章之前，先看 howie和小能熊〈[300 秒搞懂 LLM 原理](https://www.youtube.com/watch?v=gLXSJyf5C6I)〉（2026-10，中文旁白，用語偏中國大陸）。影片用「猜下一個詞」一條線串起整章，看完再讀，每一節都能對上一段畫面：
 >
@@ -271,7 +271,7 @@ out     = weights @ V             # 按權重把 V 加起來
 
 這四行裡有三個細節值得記住。**除以 √d_k** 是為了讓 softmax 不飽和：Q·K 是 d_k 項乘積相加，d_k 越大分數越分散（標準差約 √d_k 倍），softmax 一飽和就近乎 one-hot，梯度 p(1−p) 趨近 0，和 sigmoid 飽和是同一個問題（Vaswani et al. 2017，§3.2.1）。**因果遮罩**（causal mask）把每個 token 對「未來」的分數設成 −∞，生成時後面的字還不存在，所以只准看自己和前面；BERT 這類不生成的模型不用遮罩，叫雙向 attention。記住「把不想要的位置設成 −∞ 再 softmax」這一招，第 2 章的約束解碼會原封不動地再用一次。**多頭**（multi-head）是同時做好幾組 Q/K/V，各自學不同的看法，有的抓語法、有的抓指代，最後接起來。
 
-[Lab 1-03](../../modules/module-01-llm-local/03_next_token.ipynb) 會用 `output_attentions=True` 畫出真實模型某一層的權重表。你會看到右上角全白（遮罩），也會看到很多 token 都在看第一個 token；這叫 attention sink，是模型「沒什麼要看時」的預設去處。
+[Lab 1-08](../../modules/module-01-llm-local/08_next_token.ipynb) 會用 `output_attentions=True` 畫出真實模型某一層的權重表。你會看到右上角全白（遮罩），也會看到很多 token 都在看第一個 token；這叫 attention sink，是模型「沒什麼要看時」的預設去處。
 
 ---
 
@@ -503,7 +503,7 @@ Anthropic 的 Messages API 是主要例外，有三個不同：`system` 放在�
 
 <sub>資料來源：模組一 `images/dual_track_client.jpg`；對應投影片「Lab 1 架構：本地為主，雲端備援」。</sub>
 
-同一個 client 也能處理圖片與聲音。看圖最簡單：messages 裡的 `content` 從字串變成陣列，圖片是其中一塊（本機檔案用 base64，公開圖片直接給網址）。生成圖片、文字轉語音、語音轉文字則是另外三個端點，共用同一個 client 與金鑰。模型看圖的方式和 ViT 一樣，把圖切成 patch，每塊變成若干 token，所以**圖越大，token 越多、越貴**。第 3 章會看到多模態模型在本地怎麼跑。
+同一個 client 也能處理圖片與聲音。看圖最簡單：messages 裡的 `content` 從字串變成陣列，圖片是其中一塊（本機檔案用 base64，公開圖片直接給網址）。生成圖片和語音轉文字是另外兩個端點，共用同一個 client 與金鑰。文字轉語音走 Realtime WebSocket（`gpt-realtime-2.1-mini`），Lab 1-04 就是這樣教。模型看圖的方式和 ViT 一樣，把圖切成 patch，每塊變成若干 token，所以**圖越大，token 越多、越貴**。第 3 章會看到多模態模型在本地怎麼跑。
 
 **圖 1-19　多模態 API 是四個端點，共用一個 client**
 
@@ -534,11 +534,11 @@ LLM 是一個類別數等於詞表大小的 softmax 分類器，生成就是把�
 **Notebook（模組一）**
 
 - [01_tokens.ipynb](../../modules/module-01-llm-local/01_tokens.ipynb)：tiktoken 與 Qwen tokenizer 切分、BPE 合併規則、中英文 token 數與費用估算
-- [02_huggingface.ipynb](../../modules/module-01-llm-local/02_huggingface.ipynb)：Hub、model card、gated 模型、快取、`pipeline`、`safetensors`、`datasets`
-- [03_next_token.ipynb](../../modules/module-01-llm-local/03_next_token.ipynb)：Qwen2.5-0.5B 的 logits 與 top-k 機率、溫度與 top-p、真實 attention 熱圖、幻覺
-- [04_chat_api.ipynb](../../modules/module-01-llm-local/04_chat_api.ipynb)：原始 JSON、記不住對話與越聊越貴、`finish_reason`、串流
-- [05_dual_track.ipynb](../../modules/module-01-llm-local/05_dual_track.ipynb)：Lab 1 雙軌客戶端，成品是 `course_utils/llm.py`
-- [06_multimodal_api.ipynb](../../modules/module-01-llm-local/06_multimodal_api.ipynb)、[07_providers.ipynb](../../modules/module-01-llm-local/07_providers.ipynb)、[08_litellm_and_cost.ipynb](../../modules/module-01-llm-local/08_litellm_and_cost.ipynb)：多模態、換供應商、LiteLLM 與成本對帳
+- [02_chat_api.ipynb](../../modules/module-01-llm-local/02_chat_api.ipynb)：原始 JSON、記不住對話與越聊越貴、`finish_reason`、串流
+- [03_dual_track.ipynb](../../modules/module-01-llm-local/03_dual_track.ipynb)：Lab 1 雙軌客戶端，成品是 `course_utils/llm.py`
+- [04_multimodal_api.ipynb](../../modules/module-01-llm-local/04_multimodal_api.ipynb)、[05_providers.ipynb](../../modules/module-01-llm-local/05_providers.ipynb)、[06_litellm_and_cost.ipynb](../../modules/module-01-llm-local/06_litellm_and_cost.ipynb)：多模態、換供應商、LiteLLM 與成本對帳
+- [07_huggingface.ipynb](../../modules/module-01-llm-local/07_huggingface.ipynb)：Hub、model card、gated 模型、快取、`pipeline`、`safetensors`、`datasets`
+- [08_next_token.ipynb](../../modules/module-01-llm-local/08_next_token.ipynb)：Qwen2.5-0.5B 的 logits 與 top-k 機率、溫度與 top-p、真實 attention 熱圖、幻覺
 - 原理紀要：[模組一 00_concepts.md](../../modules/module-01-llm-local/00_concepts.md)
 
 **投影片**：[deck.pdf](../slides/deck/deck.pdf) 模組一（LLM 是什麼 → 模組 1 小結）。

@@ -48,7 +48,7 @@ ollama pull qwen2.5:3b
 uv run --no-sync jupyter lab modules/module-01-llm-local
 ```
 
-開啟 [M1-04：第一次模型對話](modules/module-01-llm-local/04_chat_api.ipynb)，依序執行本機對話段落。**看到模型回覆與串流文字，就完成第一次本機 LLM 呼叫。** 需要雲端金鑰的段落可略過。想從原理開始，先讀 [M1 原理紀要](modules/module-01-llm-local/00_concepts.md)，再從 `01_tokens.ipynb` 依序學習。
+開啟 [M1-02：第一次模型對話](modules/module-01-llm-local/02_chat_api.ipynb)，依序執行本機對話段落。**看到模型回覆與串流文字，就完成第一次本機 LLM 呼叫。** 需要雲端金鑰的段落可略過。想從原理開始，先讀 [M1 原理紀要](modules/module-01-llm-local/00_concepts.md)，再從 `01_tokens.ipynb` 依序學習。
 
 接著進入 [M5：打造 Agent](modules/module-05-agent-harness/)，或按下方路線補齊基礎。進入需要 embedding 的練習前，再執行 `ollama pull bge-m3`。
 
@@ -150,7 +150,7 @@ uv run --no-sync jupyter lab modules/module-01-llm-local
 
 教材取材與改寫來源見[教材總覽](modules/README.md#模組與-notebook)。© 2026 桑尼資料科學 版權所有。本倉庫採 [MIT License](LICENSE) 釋出，使用及散布時請保留著作權與授權聲明；第三方素材另依原始授權。
 
-**準備好了？[打開第一本對話實作 →](modules/module-01-llm-local/04_chat_api.ipynb)**
+**準備好了？[打開第一本對話實作 →](modules/module-01-llm-local/02_chat_api.ipynb)**
 
 喜歡這條學習路線，歡迎 Star、分享給一起學 AI 的朋友，或直接拿去安排下一場內訓。
 

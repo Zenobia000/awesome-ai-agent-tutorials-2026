@@ -1,6 +1,6 @@
 """課程共用的模型客戶端：雲端優先，失敗或沒填金鑰時切到本地 Ollama。
 
-這個檔案就是 Lab 1-05 一步一步寫出來的成品，其他模組直接 import：
+這個檔案就是 Lab 1-03 一步一步寫出來的成品，其他模組直接 import：
 
     from course_utils.llm import chat, stream, embed
 
