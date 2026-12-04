@@ -286,7 +286,7 @@ flowchart LR
 
 門檻的設法因此要分兩種。評審有雜訊，同一份資料重跑可能差一兩題，所以整體門檻要留容許值，本課的 pytest 版閘門容許 40 題裡最多掉 1 題；但對最不能接受的錯，例如編造，容許值設為 0，按題型單獨把關。閘門寫成 pytest 放進 CI，每次改提示詞或參數都自動跑，基準版的結果存檔，不用每次重跑。
 
-回歸評估也適用於 agent 的行為，不只適用於回答品質。本書旗艦專案附了一組免模型的回歸評估（`eval_benchmarks/`）：六個固定的值班情境，涵蓋核准重啟、拒絕重啟、受保護服務、服務已健康、修復後驗證失敗等，外加四筆檢索查詢。它驗證的是「審批前的寫入次數必須是 0」「受保護服務一律轉人工」「被拒絕就不准寫入」這類確定性的行為規則，以及檢索有沒有把正確的 runbook 排進前三。它的結果檔自己寫明了範圍：只代表六個固定教學情境與四筆檢索，不代表模型或線上事故表現。這個自我設限的寫法值得照抄，評估結果寫清楚「量了什麼、沒量什麼」，數字才有可信度。
+回歸評估也適用於 agent 的行為，不只適用於回答品質。本書旗艦專案附了一組免模型的回歸評估（`projects/incident-autonomous-agent/eval/`）：六個固定的值班情境，涵蓋核准重啟、拒絕重啟、受保護服務、服務已健康、修復後驗證失敗等，外加四筆檢索查詢。它驗證的是「審批前的寫入次數必須是 0」「受保護服務一律轉人工」「被拒絕就不准寫入」這類確定性的行為規則，以及檢索有沒有把正確的 runbook 排進前三。它的結果檔自己寫明了範圍：只代表六個固定教學情境與四筆檢索，不代表模型或線上事故表現。這個自我設限的寫法值得照抄，評估結果寫清楚「量了什麼、沒量什麼」，數字才有可信度。
 
 ---
 
@@ -366,7 +366,7 @@ LLM 應用壞掉時不報錯，所以要用 trace 錄下每一步、用 eval 定
 - [Lab 8-03　Langfuse 打點：延遲分布、每題 token、瀑布圖、錯誤分析](../../modules/module-08-eval-career/03_langfuse.ipynb)
 - [Lab 8-04　Opik 打點與三種評分器比較](../../modules/module-08-eval-career/04_opik.ipynb)
 - [模組八原理紀要 `00_concepts.md`](../../modules/module-08-eval-career/00_concepts.md)
-- 旗艦專案的免模型回歸評估：[`eval_benchmarks/evaluate_incident_agent.py`](../../eval_benchmarks/evaluate_incident_agent.py)、[`incident_cases.json`](../../eval_benchmarks/incident_cases.json)
+- 旗艦專案的免模型回歸評估：[`eval/evaluate_incident_agent.py`](../../projects/incident-autonomous-agent/eval/evaluate_incident_agent.py)、[`incident_cases.json`](../../projects/incident-autonomous-agent/eval/incident_cases.json)
 - 投影片 PDF：[`../slides/deck/deck.pdf`](../slides/deck/deck.pdf)，8xx 頁「模組八 轉職衝刺」
 - Hamel Husain，〈Your AI Product Needs Evals〉，2024，hamel.dev/blog/posts/evals/
 - Hamel Husain、Shreya Shankar，〈AI Evals: Everything You Need to Know〉，2026，hamel.dev/blog/posts/evals-faq/

@@ -69,7 +69,7 @@ flowchart LR
 | | [`04_opik.ipynb`](../../modules/module-08-eval-career/04_opik.ipynb) | 11.4、11.8 |
 | | [`05_interview_sandbox.ipynb`](../../modules/module-08-eval-career/05_interview_sandbox.ipynb) | 12.6、12.7 |
 | 旗艦專案 | [`projects/incident-autonomous-agent/`](../../projects/incident-autonomous-agent/README.md) | 12.2、12.3 |
-| 評估基準 | [`eval_benchmarks/`](../../eval_benchmarks/evaluate_incident_agent.py) | 11.7 |
+| 評估基準 | [`eval/`](../../projects/incident-autonomous-agent/eval/evaluate_incident_agent.py) | 11.7 |
 
 模組七的 notebook 用 Ollama 的 `qwen2.5:3b` 跑本機模型，官方 `mcp` SDK 為 2.x。模組八需要兩個 Python 環境（Opik 仍要求較舊版的 `openai`），安裝方式見該模組 README。投影片原檔見 [`../slides/deck/deck.pdf`](../slides/deck/deck.pdf) 的 7xx 到 9xx 頁。
 

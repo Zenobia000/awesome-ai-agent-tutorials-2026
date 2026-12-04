@@ -4,14 +4,12 @@ on:
   push:
     paths:
       - "projects/incident-autonomous-agent/**"
-      - "eval_benchmarks/**"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/incident-agent.yml"
   pull_request:
     paths:
       - "projects/incident-autonomous-agent/**"
-      - "eval_benchmarks/**"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/incident-agent.yml"
@@ -43,11 +41,11 @@ jobs:
       - name: Regression tests, real MCP and PostgreSQL recovery
         run: uv run --no-sync pytest -q projects/incident-autonomous-agent/tests
       - name: Fixed-scenario evaluation
-        run: uv run --no-sync python eval_benchmarks/evaluate_incident_agent.py
+        run: uv run --no-sync python projects/incident-autonomous-agent/eval/evaluate_incident_agent.py
       - name: Python style
         run: >-
           uvx ruff check --select E,F,I --line-length 79
           projects/incident-autonomous-agent/oncall_agent
           projects/incident-autonomous-agent/mcp_servers
           projects/incident-autonomous-agent/tests
-          eval_benchmarks/evaluate_incident_agent.py
+          projects/incident-autonomous-agent/eval/evaluate_incident_agent.py

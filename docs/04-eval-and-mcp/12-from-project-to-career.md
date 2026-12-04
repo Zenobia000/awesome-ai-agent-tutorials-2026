@@ -310,7 +310,7 @@ Vibe coding 適合 demo，要進 repo 的程式碼必須審過、測過、能解
 
 - [Lab 8-05　把實測結果轉成履歷句子並查核數字出處；面試題沙盤](../../modules/module-08-eval-career/05_interview_sandbox.ipynb)
 - [旗艦專案：晨光外送值班助理](../../projects/incident-autonomous-agent/README.md)，含 demo／live 兩種模式、審批流程、PostgreSQL 恢復與測試
-- [旗艦專案的回歸評估結果](../../eval_benchmarks/results/incident-demo.json)
+- [旗艦專案的回歸評估結果](../../projects/incident-autonomous-agent/eval/results/incident-demo.json)
 - [Lab 5-05　人工審批](../../modules/module-05-agent-harness/05_human_approval.ipynb)、[Lab 5-06　harness](../../modules/module-05-agent-harness/06_harness.ipynb)
 - 全書各部導讀：[第一部 模型層](../01-transformer-and-prompt/README.md)、[第二部 知識層](../02-rag-and-graphrag/README.md)、[第三部 行動層](../03-langgraph-and-agents/README.md)、[第四部 上線層](README.md)
 - 投影片 PDF：[`../slides/deck/deck.pdf`](../slides/deck/deck.pdf)，8xx 後半與 9xx 頁「大總結」「面試三心法」「參考文獻」「術語表」

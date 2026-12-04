@@ -130,7 +130,7 @@ uv run --no-sync jupyter lab modules/module-01-llm-local
 
 - **先跑免模型 Demo**：合成故障資料，能看到拒絕、核准及修復驗證的完整結果。
 - **再接 Live 整合**：Ollama／Deep Agents、三個 skills、唯讀子 agent、MCP、Chroma 與 PostgreSQL checkpoint；Neo4j 可選。
-- **用測試確認邊界**：涵蓋重複審批、過期審批、禁用服務與驗證失敗，附[固定情境評估報告](eval_benchmarks/results/incident-demo.json)。
+- **用測試確認邊界**：涵蓋重複審批、過期審批、禁用服務與驗證失敗，附[固定情境評估報告](projects/incident-autonomous-agent/eval/results/incident-demo.json)。
 
 服務操作限定教學模擬環境；可先在本機完成整合實作，再自行接入企業的受控系統。
 

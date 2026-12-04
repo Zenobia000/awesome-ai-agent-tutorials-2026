@@ -65,6 +65,7 @@ incident-autonomous-agent/
 ├── skills/                  ← live 模式 agent 的 3 個 skills
 ├── data/                    ← runbooks 與服務依賴
 ├── web/index.html           ← 測試 UI
+├── eval/                    ← 免模型回歸評估：6 個固定情境 + 4 筆檢索
 └── tests/
 ```
 
@@ -127,7 +128,7 @@ docker compose --env-file .env -f projects/incident-autonomous-agent/docker-comp
 
 ```bash
 uv run --no-sync pytest -q projects/incident-autonomous-agent/tests
-uv run --no-sync python eval_benchmarks/evaluate_incident_agent.py
+uv run --no-sync python projects/incident-autonomous-agent/eval/evaluate_incident_agent.py
 ```
 
 一般測試涵蓋每一道關卡、真正的 stdio MCP 往返、HTTP/SSE 與 checkpoint 恢復。設定 `ONCALL_TEST_POSTGRES`（指向**隔離的測試資料庫**）會加跑 PostgreSQL 恢復測試；設定 `ONCALL_TEST_LIVE=1` 會用真正的 Ollama 模型跑一次。評估報告記錄 6 個固定情境與 4 筆檢索，是教學回歸資料，不代表線上事故的成功率。
