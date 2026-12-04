@@ -478,6 +478,7 @@ class SQLGenerationResult(BaseModel):
 
 **論文與延伸閱讀**
 
+- BreachMechanics〈[Inside an LLM: Tokens, Attention and Next-Token Prediction](https://www.youtube.com/watch?v=NpUkW8GASMk)〉（YouTube，6 分鐘，英文）：3:45 起從「一條沒有分界的 context」講到 prompt injection 與 instruction hierarchy，配合 2.5、2.6 看
 - Wei et al.（2022）〈Chain-of-Thought Prompting Elicits Reasoning in Large Language Models〉，arXiv:2201.11903
 - Yao et al.（2023）〈Tree of Thoughts: Deliberate Problem Solving with Large Language Models〉，arXiv:2305.10601
 - OpenAI〈Prompt engineering〉〈Reasoning best practices〉〈Structured Outputs〉〈Function calling〉官方文件

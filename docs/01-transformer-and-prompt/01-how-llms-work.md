@@ -440,7 +440,7 @@ flowchart TB
 
 <sub>資料來源：本課整理；判斷順序改寫自投影片「開放權重，還是商業 API？」。</sub>
 
-走本地路線時，第一個問題是「我的卡跑得動哪個模型」。模型檔要放得進顯存，而且要**遠小於**顯存，因為 context（KV cache）也要佔位置。本地版的預設是 4-bit 量化：每個權重從 16 bit 壓成 4 bit，檔案大約變成四分之一，品質略降。以 16GB 單卡為例，可以這樣拉：
+走本地路線時，第一個問題是「我的卡跑得動哪個模型」。模型檔要放得進顯存，而且要**遠小於**顯存，因為 context（KV cache）也要佔位置。本地版的預設是 4-bit 量化：每個權重從 16 bit 壓成 4 bit，檔案大約變成四分之一，品質略降。怎麼看懂模型名稱、怎麼估自己的卡放不放得下，見 [model-basics](../model-basics/)，裡面附一個互動的[顯存計算機](../model-basics/vram-calculator.html)。以 16GB 單卡為例，可以這樣拉：
 
 ```bash
 ollama pull qwen3.5:9b          # 對話模型，約 6.6–7.6GB，16GB 顯存可跑
@@ -529,6 +529,19 @@ Anthropic 的 Messages API 是主要例外，有三個不同：`system` 放在�
 
 LLM 是一個類別數等於詞表大小的 softmax 分類器，生成就是把它跑成迴圈；訓練標籤是下一個 token，所以不需要人工標註，讀得了海量文字。它的輸入是 tokenizer 切出來的 token id，經查表變成向量，再經過 N 層「attention＋MLP」；attention 用依內容決定的加權平均取代 RNN 的單一向量，代價是 N×N 的成本，所以 context 越長越慢越貴，中間的內容還容易被漏看。模型是無狀態的純函數，對話記憶全靠客戶端重送 messages，超出窗口（Ollama 預設 `num_ctx` 4096）就看不到。溫度只改抽樣的隨機性，不改對錯，幻覺要靠提供資料、工具查證與評估來壓。部署上，開放權重與商業 API 只差在參數檔放在誰那裡，兩邊都能用 OpenAI 相容介面接，帳單一律是 token 數乘單價。
 
+> **課後總結影片（6 分鐘）**：讀完這一章，用 BreachMechanics〈[Inside an LLM: Tokens, Attention and Next-Token Prediction](https://www.youtube.com/watch?v=NpUkW8GASMk)〉（2026-11，英文旁白，有英文字幕）把整條流程再走一遍。前半段是本章的濃縮版：token、embedding、attention、抽樣下一個 token。後半段從「整段 context 是一條沒有分界的 token 序列」推到 prompt injection 為什麼擋不乾淨，正好銜接第 2 章。可以邊看邊對照：
+>
+> | 影片段落 | 講義對應 |
+> |---|---|
+> | 0:00 The hidden pipeline | [1.4](#14-語言模型是詞表上的-softmax-分類器生成是把它跑成迴圈) |
+> | 0:19 Tokens and embeddings | [1.2](#12-文字進模型前要先切成-token計費與-context-上限都按-token-算)、[1.3](#13-embedding-就是查表和你用過的-nnembedding-是同一個東西) |
+> | 1:07 Transformer and attention | [1.6](#16-attention-用依內容決定權重的加權平均取代-rnn-的單一向量)、[1.7](#17-transformer-一層只多了-attention代價是-context-越長成本平方成長) |
+> | 2:02 Next-token sampling | [1.4](#14-語言模型是詞表上的-softmax-分類器生成是把它跑成迴圈)、[1.5](#15-溫度只管抽樣的隨機性不管答案對錯) |
+> | 2:47 One flat context | [1.8](#18-模型是無狀態的函數記得對話靠每次重送整段歷史) |
+> | 3:45 Why injection works、4:05 The instruction hierarchy | [第 2 章 2.5](02-prompts-and-structured-output.md#25-prompt-injection-的根源是指令與資料在同一條-token-序列標籤只能降低機率) |
+> | 5:02 Blue side | [第 2 章 2.6](02-prompts-and-structured-output.md#26-防禦是疊層越往後越不靠模型判斷最後一道是權限) |
+> | 5:26 Recap | 本節 |
+
 ## 對應實作與延伸閱讀
 
 **Notebook（模組一）**
@@ -546,6 +559,7 @@ LLM 是一個類別數等於詞表大小的 softmax 分類器，生成就是把�
 **論文與延伸閱讀**
 
 - howie和小能熊〈300 秒搞懂 LLM 原理〉（YouTube，5 分鐘）：本章的課前影片，見開頭對照表
+- BreachMechanics〈Inside an LLM: Tokens, Attention and Next-Token Prediction〉（YouTube，6 分鐘，英文）：本章的課後總結影片，見「本章重點」對照表
 - Vaswani et al.（2017）〈Attention Is All You Need〉，arXiv:1706.03762
 - Liu et al.（2023）〈Lost in the Middle: How Language Models Use Long Contexts〉，arXiv:2307.03172
 - Jay Alammar〈The Illustrated Transformer〉與〈Visualizing A Neural Machine Translation Model〉：Q/K/V 與 RNN 瓶頸的經典圖解
