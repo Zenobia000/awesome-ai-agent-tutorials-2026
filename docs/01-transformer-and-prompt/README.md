@@ -79,7 +79,7 @@ flowchart LR
 
 | 章 | 模組 | 先讀 | notebook |
 |---|---|---|---|
-| 第 1 章 | [module-01-llm-local](../../modules/module-01-llm-local/) | [00_concepts.md](../../modules/module-01-llm-local/00_concepts.md) | `01_tokens`、`02_huggingface`、`03_next_token`、`04_chat_api`、`05_dual_track`（Lab 1）、`06_multimodal_api`、`07_providers`、`08_litellm_and_cost` |
+| 第 1 章 | [module-01-llm-local](../../modules/module-01-llm-local/) | [00_concepts.md](../../modules/module-01-llm-local/00_concepts.md) | `01_tokens`、`02_chat_api`、`03_dual_track`（Lab 1）、`04_multimodal_api`、`05_providers`、`06_litellm_and_cost`、`07_huggingface`、`08_next_token` |
 | 第 2 章 | [module-02-prompt-structured](../../modules/module-02-prompt-structured/) | [00_concepts.md](../../modules/module-02-prompt-structured/00_concepts.md) | `01_prompt_basics`、`02_cot_and_chaining`、`03_structured_output`、`04_prompt_injection`、`05_text2sql`（Lab 2）、`06_eval_prompts` |
 | 第 3 章 | [module-06-lora](../../modules/module-06-lora/) | [00_concepts.md](../../modules/module-06-lora/00_concepts.md) | `01_peft_finetune`（Lab 6）、`02_merge_and_serve`、`03_when_not_to_finetune` |
 

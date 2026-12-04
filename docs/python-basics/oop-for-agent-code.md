@@ -86,7 +86,7 @@ print(b.add())      # 101    兩個物件各記各的
 | 寫法 | 效果 | 課程例子 |
 |---|---|---|
 | `_name` | 約定「別從外面碰」，不強制 | [`_client`](../../course_utils/llm.py#L50)、[`_open_checkpointer`](../../projects/incident-autonomous-agent/oncall_agent/runtime.py#L43) |
-| `@property` | 方法偽裝成屬性；沒寫 setter 就唯讀 | `BudgetTracker.spent`（Lab 1-08） |
+| `@property` | 方法偽裝成屬性；沒寫 setter 就唯讀 | `BudgetTracker.spent`（Lab 1-06） |
 | `@dataclass(frozen=True)` | 建立後不能改欄位 | [`Endpoint`](../../course_utils/llm.py#L23) |
 
 ```python

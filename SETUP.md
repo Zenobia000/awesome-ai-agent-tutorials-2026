@@ -140,7 +140,7 @@ uv run --no-sync python -c "from course_utils.llm import chat; print(chat([{'rol
 uv run --no-sync jupyter lab
 ```
 
-打開 `modules/module-01-llm-local/04_chat_api.ipynb`，從第一格往下執行。看到模型回覆和串流文字，就完成了。
+打開 `modules/module-01-llm-local/02_chat_api.ipynb`，從第一格往下執行。看到模型回覆和串流文字，就完成了。
 
 > `uv run` 的意思是「用 `.venv` 裡的 Python 來執行後面的指令」，所以不需要手動 activate 環境。
 > 加 `--no-sync` 是告訴 uv 不要檢查或調整環境，直接執行。不加也可以，但 uv 會先花時間比對鎖檔，並補裝預設群組。
