@@ -4,9 +4,9 @@
 
 這份文件寫給第一次自己挑模型的人。你可能遇過這些狀況：`Qwen3-8B`、`Qwen3-8B-Base`、`Qwen3-8B-FP8`、`qwen3:8b-q4_K_M` 看起來都一樣；model card 上寫 `30B-A3B`、`Instruct`、`GGUF` 不知道在說什麼；顯卡規格表上的 Tensor Core、CUDA Core、TFLOPS 不知道該看哪一個。讀完這份，再打開 [顯存計算機](vram-calculator.html) 自己算一次。
 
-> **第一次讀？** 先看 [新手版圖解 guide.html](guide.html)：同樣的內容拆成九步，每步一句話結論，附量化與顯存的互動小圖。這份是完整版，留著查公式和細節。
+> **第一次讀？** 先看 [新手版圖解 guide.html](guide.html)：同樣的內容拆成十步，每步一句話結論，附「小數怎麼存」、量化與顯存的互動小圖。這份是完整版，留著查公式和細節。
 
-> **對應教材**：第 1 章 [1.9 聊天模型是怎麼練出來的](../01-transformer-and-prompt/01-how-llms-work.md#19-聊天模型是遷移學習的產物先學接龍再學聽話)、[1.10 開放權重與本地模型](../01-transformer-and-prompt/01-how-llms-work.md#110-開放權重與商業-api-的差別只在參數檔放在誰那裡)；第 3 章 [3.4 LoRA 省的是梯度與優化器狀態](../01-transformer-and-prompt/03-finetuning-and-lora.md#34-可訓練參數通常不到-1真正省下的是梯度與優化器狀態的記憶體)、[3.6 QLoRA](../01-transformer-and-prompt/03-finetuning-and-lora.md#36-qlora-把凍結的-w-壓成-4-bit讓-24gb-單卡也能微調-7b-等級的模型)；模組一 [`02_huggingface.ipynb`](../../modules/module-01-llm-local/02_huggingface.ipynb)。
+> **對應教材**：第 1 章 [1.9 聊天模型是怎麼練出來的](../01-transformer-and-prompt/01-how-llms-work.md#19-聊天模型是遷移學習的產物先學接龍再學聽話)、[1.10 開放權重與本地模型](../01-transformer-and-prompt/01-how-llms-work.md#110-開放權重與商業-api-的差別只在參數檔放在誰那裡)；第 3 章 [3.4 LoRA 省的是梯度與優化器狀態](../01-transformer-and-prompt/03-finetuning-and-lora.md#34-可訓練參數通常不到-1真正省下的是梯度與優化器狀態的記憶體)、[3.6 QLoRA](../01-transformer-and-prompt/03-finetuning-and-lora.md#36-qlora-把凍結的-w-壓成-4-bit讓-24gb-單卡也能微調-7b-等級的模型)；模組一 [`07_huggingface.ipynb`](../../modules/module-01-llm-local/07_huggingface.ipynb)。
 
 ---
 
