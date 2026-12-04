@@ -21,7 +21,8 @@ from ..config import ROOT
 
 
 @asynccontextmanager
-async def mcp_tools(settings):
+async def mcp_tools(settings, calls=None):
+    """Yield the server's tools; if `calls` is a list, log each tool name."""
     server = StdioServerParameters(
         command=sys.executable,
         args=[str(ROOT / "mcp_server.py")],
@@ -36,11 +37,16 @@ async def mcp_tools(settings):
         async with ClientSession(read, write) as session:
             await session.initialize()
             listed = await session.list_tools()
-            yield [as_langchain_tool(session, tool) for tool in listed.tools]
+            yield [
+                as_langchain_tool(session, tool, calls)
+                for tool in listed.tools
+            ]
 
 
-def as_langchain_tool(session, tool):
+def as_langchain_tool(session, tool, calls=None):
     async def call(**arguments):
+        if calls is not None:
+            calls.append(tool.name)
         result = await session.call_tool(tool.name, arguments)
         text = "".join(c.text for c in result.content if c.type == "text")
         if result.is_error:

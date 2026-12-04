@@ -2,6 +2,9 @@
 
 diagnoser 可以是規則（demo）或 LLM agent（live），
 但不管是誰，輸出都只是一份 Diagnosis「提案」，沒有任何寫入能力。
+
+這份固定證據有兩個用途：畫面顯示、驗證時的「修復前」數字。
+規則直接讀它；agent 拿不到它，要自己經 MCP 查（tool_calls 記下查了什麼）。
 """
 
 ORDER_IMPACT_SQL = (
@@ -18,10 +21,18 @@ def investigate(state, deps):
         "topology": deps.tools.service_topology(service),
         "orders": deps.tools.query_orders(ORDER_IMPACT_SQL),
     }
-    diagnosis = deps.diagnoser.diagnose(state, evidence, deps.recursion_limit)
+    diagnosis, tool_calls = deps.diagnoser.diagnose(
+        state, evidence, deps.recursion_limit
+    )
     return {
         "status": "investigated",
         "evidence": evidence,
         "diagnosis": diagnosis.model_dump(),
-        "timeline": [{"step": "investigate", "by": deps.diagnoser.name}],
+        "timeline": [
+            {
+                "step": "investigate",
+                "by": deps.diagnoser.name,
+                "tool_calls": tool_calls,
+            }
+        ],
     }

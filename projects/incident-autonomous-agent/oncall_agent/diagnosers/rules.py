@@ -1,6 +1,7 @@
 """demo 模式的診斷者：幾行固定規則，不需要模型。
 
-它和 agent.py 交出同一種 Diagnosis，所以後面的流程完全一樣。
+它和 agent.py 交出同一種結果：(Diagnosis, 呼叫過的工具)，所以後面的流程完全一樣。
+規則只讀流程收好的證據，自己不呼叫工具，所以工具清單是空的。
 """
 
 from ..schemas import RESTARTABLE, Diagnosis
@@ -27,7 +28,7 @@ class RuleDiagnoser:
             facts.append(
                 "依賴：" + "、".join(evidence["topology"]["depends_on"])
             )
-        return Diagnosis(
+        diagnosis = Diagnosis(
             summary=(
                 f"{service} 已降級，需要處理。"
                 if unhealthy
@@ -38,3 +39,4 @@ class RuleDiagnoser:
             target=service,
             rationale="依 runbook 的固定規則提出建議；是否執行由人決定。",
         )
+        return diagnosis, []

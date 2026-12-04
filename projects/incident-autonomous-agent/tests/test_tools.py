@@ -58,8 +58,10 @@ def test_topology_walks_dependencies(runtime):
 def test_mcp_server_lists_only_read_tools_and_answers(runtime):
     from oncall_agent.diagnosers.mcp_tools import mcp_tools
 
+    calls = []
+
     async def round_trip():
-        async with mcp_tools(runtime.settings) as tools:
+        async with mcp_tools(runtime.settings, calls) as tools:
             by_name = {tool.name: tool for tool in tools}
             metrics = await by_name["get_metrics"].ainvoke(
                 {"args": {"service": "order-db-proxy"}}
@@ -80,3 +82,4 @@ def test_mcp_server_lists_only_read_tools_and_answers(runtime):
     assert all(tool.args_schema["type"] == "object" for tool in tools.values())
     assert '"degraded"' in metrics
     assert "error" in bad.lower() or "valid" in bad.lower()
+    assert calls == ["get_metrics", "get_metrics"]

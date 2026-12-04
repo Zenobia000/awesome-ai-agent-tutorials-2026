@@ -21,7 +21,10 @@ def test_real_agent_investigates_then_waits_for_human(tmp_path):
     runtime = Runtime(Settings(mode="live", data_dir=str(tmp_path)))
     try:
         state = runtime.start(IncidentRequest())
-        assert state["timeline"][0]["by"] == "deep-agent"
+        first = state["timeline"][0]
+        assert first["by"] == "deep-agent"
+        # The agent gets no pre-collected evidence, so it must use MCP.
+        assert first["tool_calls"], "agent 沒有呼叫任何 MCP 工具"
         # Embeddings stay local in this course; API-only runs fall back.
         assert state["evidence"]["runbooks"]["method"] in {
             "dense+bm25+rrf",

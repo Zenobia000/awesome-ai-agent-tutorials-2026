@@ -79,10 +79,14 @@ class Runtime:
             for update in updates:
                 for step, values in update.items():
                     if step != "__interrupt__":
-                        status = (values or {}).get("status")
+                        values = values or {}
                         yield {
                             "event": "step",
-                            "data": {"step": step, "status": status},
+                            "data": {
+                                "step": step,
+                                "status": values.get("status"),
+                                "timeline": values.get("timeline", []),
+                            },
                         }
             yield {"event": "state", "data": self.snapshot(incident_id)}
 

@@ -152,7 +152,7 @@ class FixedDiagnoser:
     def diagnose(self, state, evidence, recursion_limit):
         if self.error:
             raise self.error
-        return self.diagnosis
+        return self.diagnosis, []
 
 
 def test_model_cannot_switch_the_target(tmp_path):

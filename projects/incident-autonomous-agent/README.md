@@ -88,10 +88,13 @@ incident-autonomous-agent/
 |---|---|---|
 | 診斷者 | `RuleDiagnoser`：不健康且在白名單就建議重啟 | `AgentDiagnoser`：本機 LLM 透過 Deep Agents 調查 |
 | 工具 | 流程直接呼叫 `ReadTools` | 同一組工具，經 MCP server 提供給 agent |
+| 證據 | 讀流程收好的 5 種證據 | **拿不到**流程的證據，只拿到問題，要自己經 MCP 查 |
 | Dense 向量 | 離線 LSA（只是免下載的教學替身） | Ollama `bge-m3` |
 | 計畫 → 審批 → 執行 → 驗證 | 同一張圖 | 同一張圖，模型無法繞過 |
 
 live 模式中兩種協定各管一件事：**MCP** 決定工具從哪來（agent 連上 `mcp_server.py`，用 `list_tools` 拿到工具與 schema）；**function calling** 決定模型這一步要呼叫哪個工具。`diagnosers/mcp_tools.py` 是兩者之間的橋。
+
+流程仍然會先收一份固定證據，用在畫面顯示和驗證時的「修復前」數字，但這份證據不給 agent：證據都已經給好的話，模型會直接下結論，一個工具都不叫，學生就看不到 agent 調查。agent 實際呼叫了哪些 MCP 工具，會記在 timeline 的 `tool_calls`，測試 UI 的紀錄欄也會列出來。代價是要多來回幾次模型，live 模式一次調查大約 30 秒。
 
 ## Live：接上真的模型
 

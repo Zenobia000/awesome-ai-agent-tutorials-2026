@@ -325,6 +325,8 @@ async function startIncident(event) {
         const data = JSON.parse(block.match(/^data: (.*)$/m)?.[1] || '{}');
         if (kind === 'incident') log('incident', `建立事件 ${data.incident_id.slice(0, 8)}…`);
         if (kind === 'step') {
+          const calls = data.timeline?.[0]?.tool_calls;
+          if (calls?.length) log(data.step, `經 MCP 呼叫 ${calls.length} 次：${calls.join('、')}`);
           log(data.step, `${STEP_TEXT[data.step]}（${data.status}）`);
           running = STEPS[STEPS.findIndex(s => s.id === data.step) + 1]?.id || null;
           drawRoute();
