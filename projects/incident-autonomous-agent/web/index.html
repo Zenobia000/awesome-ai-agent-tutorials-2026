@@ -5,14 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>值班助理測試台</title>
 <link rel="icon" href="data:,">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: an ops console students read while the flow runs
    IDEA the fixed LangGraph route drawn as a line of stations with exits
    PICTURE five stations, each lit by the real state; exits hang below
    COLOUR deep sea ground (dark) or white (light), sky = done, pink = needs a human, amber = failed
-   TYPE Hanken Grotesk 300 large + Hanken Grotesk, CJK falls back to system
+   TYPE system fonts only (offline single file); light weight for large numbers
    LAYOUT laptop: form bar, route full width, then diagnosis | timeline; phone: stacked, route vertical
    Design sources: Carbon progress indicator + status pattern, Primer confirmation dialog,
    Atlassian modal, Microsoft HAX G2/G8/G11/G16, Google PAIR, Datadog incident timeline. */
@@ -21,7 +19,7 @@
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
 .wrap{max-width:1240px;margin:auto}
 header.band{padding-bottom:0}

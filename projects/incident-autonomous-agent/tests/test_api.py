@@ -1,8 +1,10 @@
 import json
+from typing import get_args
 
 from fastapi.testclient import TestClient
 
 from oncall_agent.api import create_app
+from oncall_agent.flow.state import Status
 
 
 def sse_events(text):
@@ -47,3 +49,14 @@ def test_input_is_validated(runtime):
             client.post("/api/incidents/x/decision", json=flag).status_code
             == 422
         )
+
+
+def test_page_labels_every_ending_and_works_offline(runtime):
+    with TestClient(create_app(runtime.settings, runtime)) as client:
+        html = client.get("/").text
+    # Every status an incident can stop at needs a plain-language ending.
+    passing = {"investigated", "approved", "executed"}
+    for status in set(get_args(Status)) - passing:
+        assert f"{status}:" in html, status
+    # Single offline file: no external assets.
+    assert "https://" not in html and "http://" not in html
