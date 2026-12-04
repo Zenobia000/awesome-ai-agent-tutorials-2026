@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>看懂模型與顯卡：新手版</title>
+<style>
+  :root {
+    --navy: #051C2C; --ink: #1F2D3A; --muted: #5B6B79; --line: #C5CED6;
+    --panel: #F7F9FB; --soft: #F0F3F7; --white: #FFFFFF;
+    --c-weight: #2F5D8A; --c-kv: #E8590C; --c-grad: #7B4FA0; --c-opt: #B0398A;
+    --c-act: #2B8A6E; --c-over: #9AA7B2;
+    --ok: #2B8A3E; --warn: #C27C0E; --bad: #C92A2A;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--ink); background: var(--white);
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", Helvetica, Arial, sans-serif;
+    font-size: 16px; line-height: 1.75;
+  }
+  header { background: var(--navy); color: var(--white); padding: 32px 24px 28px; }
+  header .in, main, nav .in, footer { max-width: 880px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 26px; }
+  header p { margin: 8px 0 0; color: #C9D4DE; }
+  nav { position: sticky; top: 0; z-index: 5; background: var(--white); border-bottom: 1px solid var(--line); }
+  nav .in { display: flex; gap: 4px; padding: 8px 16px; overflow-x: auto; }
+  nav a {
+    flex: 0 0 auto; text-decoration: none; color: var(--muted); font-size: 14px;
+    padding: 4px 10px; border-radius: 14px; white-space: nowrap;
+  }
+  nav a.on { background: var(--navy); color: var(--white); }
+  main { padding: 8px 20px 40px; }
+  h2.part {
+    margin: 48px 0 6px; font-size: 13px; letter-spacing: .08em; color: var(--muted); font-weight: 600;
+  }
+  section.step { border-top: 2px solid var(--navy); padding-top: 14px; margin-bottom: 36px; scroll-margin-top: 56px; }
+  section.step h3 { margin: 0; font-size: 21px; color: var(--navy); }
+  section.step h3 .n {
+    display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center;
+    border-radius: 50%; background: var(--navy); color: var(--white); font-size: 15px; margin-right: 8px; vertical-align: 2px;
+  }
+  .one {
+    margin: 12px 0; padding: 12px 16px; background: var(--soft); border-left: 4px solid var(--navy);
+    font-size: 17px; font-weight: 600; color: var(--navy);
+  }
+  details { margin-top: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  details > summary { cursor: pointer; padding: 10px 14px; color: var(--navy); font-size: 15px; font-weight: 600; }
+  details > div { padding: 2px 16px 12px; font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 10px 0; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 14px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  code { font-family: Consolas, "Courier New", monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; font-size: .92em; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 12px 0; background: var(--white); }
+
+  /* flow map */
+  .flow { display: flex; align-items: stretch; gap: 0; margin: 18px 0 6px; flex-wrap: wrap; }
+  .flow .node {
+    flex: 1 1 140px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; text-decoration: none; color: var(--ink); font-size: 14px; line-height: 1.5;
+  }
+  .flow .node b { display: block; color: var(--navy); font-size: 15px; }
+  .flow .arrow { flex: 0 0 22px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  @media (max-width: 640px) { .flow { flex-direction: column; } .flow .arrow { transform: rotate(90deg); height: 20px; } }
+
+  /* name dissector */
+  .name { display: flex; flex-wrap: wrap; gap: 2px; font-family: Consolas, "Courier New", monospace; font-size: 20px; margin: 12px 0; }
+  .name button {
+    font: inherit; border: 2px solid transparent; background: var(--soft); color: var(--navy);
+    padding: 4px 8px; border-radius: 6px; cursor: pointer;
+  }
+  .name button.on { border-color: var(--navy); background: var(--white); }
+  .name .dash { align-self: center; color: var(--muted); }
+  .explain { min-height: 52px; padding: 10px 14px; background: var(--panel); border-radius: 8px; font-size: 15px; }
+
+  /* stage pipeline */
+  .stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .stage { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: var(--panel); position: relative; }
+  .stage .tag { font-family: Consolas, monospace; font-size: 13px; color: var(--muted); }
+  .stage b { display: block; font-size: 17px; color: var(--navy); }
+  .stage .how { font-size: 13px; color: var(--muted); border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 6px; }
+  @media (max-width: 640px) { .stages { grid-template-columns: 1fr; } }
+
+  /* segmented control */
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+  .seg button {
+    padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--white);
+    color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .seg button.on { background: var(--navy); border-color: var(--navy); color: var(--white); }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 6px 0; font-size: 14px; }
+  .ctl > span { color: var(--muted); min-width: 64px; }
+
+  /* quant demo */
+  .ruler { position: relative; height: 54px; margin: 18px 6px 8px; }
+  .ruler .axis { position: absolute; left: 0; right: 0; top: 26px; border-top: 2px solid var(--line); }
+  .ruler .tick { position: absolute; top: 18px; width: 2px; height: 16px; background: var(--muted); transform: translateX(-1px); }
+  .ruler .dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; transform: translate(-5px, -5px); }
+  .ruler .dot.orig { top: 14px; background: var(--c-weight); }
+  .ruler .dot.rest { top: 40px; background: var(--c-kv); }
+  .legend { font-size: 13px; color: var(--muted); }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 10px; vertical-align: 0; }
+  .sq { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+  /* memory bars */
+  .bar-wrap { position: relative; margin: 30px 0 8px; }
+  .bar { display: flex; height: 38px; border-radius: 6px; overflow: hidden; background: var(--soft); border: 1px solid var(--line); }
+  .bar div { height: 100%; min-width: 0; color: var(--white); font-size: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; }
+  .cap { position: absolute; top: -22px; bottom: -6px; border-left: 2px dashed var(--navy); }
+  .cap span { position: absolute; top: 0; left: 4px; font-size: 12px; color: var(--navy); white-space: nowrap; transform: translateY(-2px); }
+  .cap.flip span { left: auto; right: 4px; }
+  .verdict { padding: 10px 14px; border-radius: 8px; color: var(--white); font-weight: 600; margin-top: 10px; }
+  .v-ok { background: var(--ok); } .v-warn { background: var(--warn); } .v-bad { background: var(--bad); }
+
+  .hbars .row { display: grid; grid-template-columns: 92px 1fr 70px; gap: 10px; align-items: center; margin: 8px 0; font-size: 14px; }
+  .hbars .track { display: flex; height: 26px; background: var(--soft); border-radius: 4px; overflow: hidden; }
+  .hbars .track div { height: 100%; }
+
+  /* exam analogy */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+  .item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--soft); }
+  .item .sq { flex: 0 0 14px; width: 14px; height: 14px; margin-top: 6px; }
+  .item b { color: var(--navy); }
+
+  .gpu4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+  .gpu4 > div { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: var(--panel); }
+  .gpu4 b { display: block; color: var(--navy); font-size: 16px; }
+  .gpu4 .what { font-size: 13px; color: var(--muted); }
+  .gpu4 .decide { margin-top: 6px; font-size: 14px; font-weight: 600; }
+  @media (max-width: 760px) { .gpu4 { grid-template-columns: 1fr 1fr; } }
+
+  .funnel { margin: 12px 0; }
+  .funnel div { margin: 0 auto 6px; padding: 10px 14px; background: var(--navy); color: var(--white); border-radius: 6px; font-size: 15px; }
+  .funnel div:nth-child(1) { width: 100%; }
+  .funnel div:nth-child(2) { width: 84%; opacity: .9; }
+  .funnel div:nth-child(3) { width: 68%; opacity: .8; }
+  .funnel small { display: block; color: #C9D4DE; font-size: 13px; }
+
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+  .cta a { display: inline-block; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 600; }
+  .cta a.primary { background: var(--navy); color: var(--white); }
+  .cta a.secondary { border: 1px solid var(--navy); color: var(--navy); }
+  footer { color: var(--muted); font-size: 13px; padding: 0 20px 28px; }
+</style>
+</head>
+<body>
+
+<header><div class="in">
+  <h1>看懂模型與顯卡：新手版</h1>
+  <p>從「這串名字是什麼意思」一路走到「我的卡跑不跑得動」。每一步先給一句話結論，想深入再點開。</p>
+</div></header>
+
+<nav><div class="in" id="nav">
+  <a href="#map">總覽</a>
+  <a href="#s1">1 名字</a>
+  <a href="#s2">2 幾 B</a>
+  <a href="#s3">3 版本</a>
+  <a href="#s4">4 量化</a>
+  <a href="#s5">5 顯卡</a>
+  <a href="#s6">6 聊天佔多少</a>
+  <a href="#s7">7 訓練佔多少</a>
+  <a href="#s8">8 速度</a>
+  <a href="#s9">9 怎麼挑</a>
+</div></nav>
+
+<main>
+
+<!-- ===================== 0 ===================== -->
+<section class="step" id="map" style="border-top:none">
+  <div class="one">整件事只有一條線：模型是一個很大的檔案，要整個搬進顯卡的記憶體才能用；放不放得下看「顯存」，生字快不快看「頻寬」。</div>
+  <div class="flow">
+    <a class="node" href="#s1"><b>認識模型</b>名字、幾 B、哪個版本</a>
+    <div class="arrow">→</div>
+    <a class="node" href="#s4"><b>把檔案壓小</b>量化</a>
+    <div class="arrow">→</div>
+    <a class="node" href="#s5"><b>認識顯卡</b>只看四個數字</a>
+    <div class="arrow">→</div>
+    <a class="node" href="#s6"><b>放得下嗎</b>聊天、訓練各放什麼</a>
+    <div class="arrow">→</div>
+    <a class="node" href="#s8"><b>跑多快、怎麼挑</b>最後用計算機驗證</a>
+  </div>
+  <p class="muted">每一步分三層：<b>一句話</b>（框起來那行）→ <b>白話＋圖</b>（直接看得到）→ <b>想知道更多</b>（點開才看得到，第一次讀可以跳過）。</p>
+</section>
+
+<h2 class="part">第一部分　認識模型</h2>
+
+<!-- ===================== 1 ===================== -->
+<section class="step" id="s1">
+  <h3><span class="n">1</span>模型名字怎麼讀</h3>
+  <div class="one">名字就是一張規格表：誰做的、多大、練到哪一步、哪一版、用什麼格式存。點下面每一段看看。</div>
+  <div class="name" id="nameA"></div>
+  <div class="explain" id="nameExplain">點上面任一段。</div>
+  <p>Ollama 的寫法比較短，冒號後面是「標籤」：</p>
+  <div class="name" id="nameB"></div>
+  <details>
+    <summary>想知道更多：最常踩的坑</summary>
+    <div>
+      <p>沒寫 <code>Instruct</code> 不一定是基座模型，每家習慣不同：</p>
+      <table>
+        <tr><th>名字</th><th>其實是</th></tr>
+        <tr><td><code>Qwen2.5-7B</code></td><td>基座模型（不會好好對話）。對話版叫 <code>Qwen2.5-7B-Instruct</code></td></tr>
+        <tr><td><code>Qwen3-8B</code></td><td>對話版。基座反而要加字，叫 <code>Qwen3-8B-Base</code></td></tr>
+        <tr><td><code>gemma-3-4b-it</code></td><td>對話版，<code>it</code> 就是 instruction-tuned</td></tr>
+      </table>
+      <p>不確定時，打開 Hugging Face 模型頁右邊的 <b>Model tree</b>：寫著 <code>Finetuned from ...-Base</code> 的就是對話版。</p>
+    </div>
+  </details>
+</section>
+
+<!-- ===================== 2 ===================== -->
+<section class="step" id="s2">
+  <h3><span class="n">2</span>「幾 B」是什麼</h3>
+  <div class="one">B 是十億個參數。8B 就是 80 億個數字；每個數字用 2 byte 存，整個模型就是 16 GB。</div>
+  <p>參數就是模型學到的知識，全部是小數，例如 <code>0.12</code>、<code>-0.53</code>。模型越大，記得越多、越聰明，但檔案也越大、跑越慢。</p>
+  <table>
+    <tr><th>大小</th><th>大概能做什麼</th><th class="num">原始檔案</th></tr>
+    <tr><td>0.5B～3B</td><td>簡單分類、改寫、手機也跑得動</td><td class="num">1～6 GB</td></tr>
+    <tr><td>7B～14B</td><td>一般聊天、摘要、寫簡單程式，<b>個人電腦最常用</b></td><td class="num">14～28 GB</td></tr>
+    <tr><td>30B～70B</td><td>接近商用 API 的水準</td><td class="num">60～140 GB</td></tr>
+  </table>
+  <p class="muted">原始檔案 ＝ 參數量 × 2 byte。這些數字太大？第 4 步的量化會把它們壓到四分之一左右。</p>
+  <details>
+    <summary>想知道更多：30B-A3B、8x7B 這種寫法</summary>
+    <div>
+      <p>這叫 <b>MoE（混合專家）</b>。模型裡有很多「專家」，每個字只找其中幾位來算。</p>
+      <ul>
+        <li><code>30B-A3B</code>：總共 300 億參數，每個字只用到（Active）30 億。</li>
+        <li><b>顯存看 30B</b>：所有專家都要放進顯卡，因為不知道下一個字會找誰。</li>
+        <li><b>速度看 3B</b>：每個字只讀 3B 的量，所以跑起來像小模型一樣快。</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<!-- ===================== 3 ===================== -->
+<section class="step" id="s3">
+  <h3><span class="n">3</span>Base、Instruct、Thinking、Distill：練到哪一步</h3>
+  <div class="one">同一個模型會出好幾個版本，差別在「練到哪一步」。要聊天就選 Instruct；要難題推理選 Thinking。</div>
+  <div class="stages">
+    <div class="stage">
+      <span class="tag">Base</span>
+      <b>讀完很多書的學生</b>
+      只會接龍：你寫一半，它接下去。問它問題，它可能再出一題給你。
+      <div class="how">怎麼練的：讀網路上幾兆字的文章，猜下一個字</div>
+    </div>
+    <div class="stage">
+      <span class="tag">Instruct／Chat／-it</span>
+      <b>受過訓練的客服</b>
+      會聽指令、一問一答。<b>聊天、做 Agent 選這個。</b>
+      <div class="how">怎麼練的：拿 Base 再學大量「問題→好答案」範例</div>
+    </div>
+    <div class="stage">
+      <span class="tag">Thinking／R1</span>
+      <b>先打草稿的考生</b>
+      回答前先寫一大段思考過程。數學、程式較強，但慢、吃 token。
+      <div class="how">怎麼練的：再用「答對才給分」的方式強化推理</div>
+    </div>
+  </div>
+  <p><b>Distill（蒸餾）</b>是另一條路：讓大模型出題、寫答案，拿來教小模型。像 <code>DeepSeek-R1-Distill-Qwen-7B</code>，意思是「R1 當老師，教 Qwen 7B」，身體是 7B，學到老師的思考習慣。</p>
+  <details>
+    <summary>想知道更多：什麼時候會用到 Base？</summary>
+    <div>
+      <p>自己做微調，而且想從頭教它一種全新的對話格式時，才會從 Base 開始。一般人微調（第 3 章的 LoRA）多半直接從 Instruct 開始，因為它已經會對話，只要再教你的領域知識。</p>
+    </div>
+  </details>
+</section>
+
+<!-- ===================== 4 ===================== -->
+<section class="step" id="s4">
+  <h3><span class="n">4</span>量化：把模型壓小</h3>
+  <div class="one">量化就是「每個數字少記幾位」：本來每個參數用 16 bit，改用 4 bit 記，檔案變四分之一，模型只變笨一點點。</div>
+  <p>怎麼用 4 bit 記一個小數？做法是<b>一組數字共用一把尺</b>：</p>
+  <ol>
+    <li>拿一小組參數（實際上是 32 個左右，這裡用 8 個示範），找出絕對值最大的那個。</li>
+    <li>以它為最大刻度，把範圍切成幾格。4 bit 能表示 15 格（-7 到 7）。</li>
+    <li>每個參數不再記原本的小數，只記「最靠近第幾格」。這組數字再另外記一次「每格多寬」。</li>
+    <li>用的時候，格數 × 每格寬度，就還原回接近原本的值。</li>
+  </ol>
+  <div class="box">
+    <div class="ctl"><span>用幾 bit</span><div class="seg" id="qBits"></div></div>
+    <div class="ruler" id="qRuler"></div>
+    <div class="legend"><span class="sw" style="background:var(--c-weight)"></span>原本的值<span class="sw" style="background:var(--c-kv)"></span>還原後的值　　灰色直線是尺上的刻度</div>
+    <div id="qHow" class="explain" style="margin-top:10px"></div>
+    <table id="qTable"></table>
+    <div id="qSummary" class="muted"></div>
+  </div>
+  <p>切成 2 bit 試試看：只剩 -1、0、1 三格，大部分數字都被擠到 0，這就是為什麼壓太狠會變笨。</p>
+
+  <p><b>你會在下載頁看到的格式</b>（只要先記粗體那幾個）：</p>
+  <table>
+    <tr><th>看到的字</th><th>每個參數</th><th>白話</th></tr>
+    <tr><td><b><code>BF16</code></b>、FP16、safetensors</td><td>16 bit</td><td>原檔，沒壓。微調要從這個開始</td></tr>
+    <tr><td><code>Q8_0</code>、FP8</td><td>約 8 bit</td><td>壓一半，幾乎看不出差別</td></tr>
+    <tr><td><b><code>Q4_K_M</code></b></td><td>約 4.85 bit</td><td><b>最常用的甜蜜點</b>，Ollama 預設多半是它</td></tr>
+    <tr><td><code>Q3</code>、<code>Q2</code></td><td>2～3 bit</td><td>明顯變笨，盡量別用</td></tr>
+    <tr><td><b><code>GGUF</code></b></td><td>—</td><td>不是精度，是「檔案格式」，Ollama、LM Studio 用的；裡面再分 Q8、Q4…</td></tr>
+  </table>
+  <p><b>經驗法則：寧可換小一號的模型用 Q4_K_M，也不要把大模型壓到 Q2。</b></p>
+  <details>
+    <summary>想知道更多：名字裡的 K、M 是什麼？為什麼是 4.85 不是 4？</summary>
+    <div>
+      <ul>
+        <li><b>Q4</b>：大部分參數用 4 bit。</li>
+        <li><b>K</b>：分組的方法（k-quant），組裡再分小組，每小組有自己的尺，誤差更小。</li>
+        <li><b>S／M／L</b>：小、中、大。越大，越多重要的層保留 6 bit。</li>
+        <li><b>為什麼平均 4.85 bit</b>：每組的「尺」（每格多寬）本身也要佔空間，再加上 M 讓部分重要的層用 6 bit，平均起來就比 4 多一點。</li>
+        <li><b>AWQ、GPTQ</b>：GPU 推理引擎（vLLM）用的 4-bit 格式。<b>NF4／bnb-4bit</b>：QLoRA 微調用的 4-bit。<b>MLX</b>：Mac 專用。</li>
+        <li><b>量化後的模型能訓練嗎？</b>一般不行。QLoRA 是例外：4-bit 的本體凍結不動，只訓練旁邊外掛的一小組參數（第 3 章 3.6）。</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<h2 class="part">第二部分　認識顯卡</h2>
+
+<!-- ===================== 5 ===================== -->
+<section class="step" id="s5">
+  <h3><span class="n">5</span>顯卡規格表只看四個數字</h3>
+  <div class="one">顯存決定「跑不跑得動」，頻寬決定「聊天時字吐得多快」。CUDA Core 數量不用看。</div>
+  <div class="gpu4">
+    <div><b>顯存 VRAM</b><span class="what">顯卡自己的記憶體，像書桌大小</span><div class="decide">能不能跑 ★最重要</div></div>
+    <div><b>頻寬</b><span class="what">每秒能從顯存搬多少資料</span><div class="decide">聊天快不快</div></div>
+    <div><b>Tensor Core 算力</b><span class="what">專做矩陣乘法的電路</span><div class="decide">訓練快不快</div></div>
+    <div><b>架構世代</b><span class="what">RTX 20、30、40、50…</span><div class="decide">支援哪些精度</div></div>
+  </div>
+  <table>
+    <tr><th>常見的卡</th><th class="num">顯存</th><th class="num">頻寬</th><th>適合</th></tr>
+    <tr><td>RTX 3060</td><td class="num">12 GB</td><td class="num">360 GB/s</td><td>7B～8B 聊天、小模型 QLoRA</td></tr>
+    <tr><td>RTX 4060 Ti 16GB</td><td class="num">16 GB</td><td class="num">288 GB/s</td><td>放得下 14B，但生字偏慢</td></tr>
+    <tr><td>RTX 4090</td><td class="num">24 GB</td><td class="num">1008 GB/s</td><td>32B 聊天、8B LoRA</td></tr>
+    <tr><td>Colab 免費 T4</td><td class="num">16 GB</td><td class="num">320 GB/s</td><td>能跑，但不支援 BF16（見下方）</td></tr>
+  </table>
+  <details>
+    <summary>想知道更多：CUDA Core、Tensor Core、CUDA 到底差在哪</summary>
+    <div>
+      <ul>
+        <li><b>CUDA Core</b>：通用的小計算單元，數量上萬，打遊戲靠它。LLM 幾乎只做矩陣乘法，主要不靠它，<b>這個數字不用看</b>。</li>
+        <li><b>Tensor Core</b>：專門算矩陣乘法的硬體，規格表上的「AI TFLOPS」就是它。訓練、讀長文時才明顯。</li>
+        <li><b>CUDA</b>：不是硬體，是 NVIDIA 的軟體平台。你只要確認<b>顯卡驅動夠新</b>：<code>nvidia-smi</code> 右上角的 CUDA Version 要 ≥ PyTorch 裝的版本。</li>
+        <li><b>世代與精度</b>：RTX 20 系列和 T4 不支援 BF16，notebook 裡的 <code>bf16=True</code> 要改成 FP16；RTX 40 以後才有 FP8；RTX 50 才有 FP4。</li>
+        <li><b>Mac</b>：CPU 和 GPU 共用記憶體，64GB 的 Mac 能載入 24GB 顯卡放不下的模型，但 GPU 只能用到約 3/4，速度也比 4090 慢（頻寬約四分之一），而且不能跑本課的微調 notebook。</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<h2 class="part">第三部分　模型放進顯卡：顯存被誰吃掉</h2>
+
+<!-- ===================== 6 ===================== -->
+<section class="step" id="s6">
+  <h3><span class="n">6</span>聊天（推理）時，顯存放三樣東西</h3>
+  <div class="one">顯存 ＝ 模型本體 ＋ 對話的筆記（KV cache）＋ 一點雜項。對話越長，筆記越大。</div>
+  <div class="grid2">
+    <div>
+      <div class="item"><span class="sq" style="background:var(--c-weight)"></span><div><b>權重</b>：模型本體。大小固定，量化就是在縮它。</div></div>
+      <div class="item"><span class="sq" style="background:var(--c-kv)"></span><div><b>KV cache</b>：模型讀過的每個字都會留一份筆記，生下一個字時直接翻筆記，不用重讀。對話越長越大。</div></div>
+      <div class="item"><span class="sq" style="background:var(--c-over)"></span><div><b>雜項</b>：驅動、暫存區，抓 1 GB。</div></div>
+    </div>
+    <div class="box" style="margin:0">
+      <div class="muted">比喻：考生進考場</div>
+      權重是腦袋裡的知識，一定要整份帶進去；KV cache 是讀題時寫在草稿紙上的重點，題目越長，草稿紙越多。
+    </div>
+  </div>
+  <p><b>動手試</b>：以 Qwen3-8B 為例，換格式、對話長度和顯卡看看。</p>
+  <div class="box">
+    <div class="ctl"><span>格式</span><div class="seg" id="iFmt"></div></div>
+    <div class="ctl"><span>對話長度</span><div class="seg" id="iCtx"></div></div>
+    <div class="ctl"><span>顯卡</span><div class="seg" id="iGpu"></div></div>
+    <div class="bar-wrap"><div class="bar" id="iBar"></div><div class="cap" id="iCap"><span></span></div></div>
+    <div id="iText" class="muted"></div>
+    <div id="iVerdict" class="verdict"></div>
+  </div>
+  <p class="muted">對話長度用 token 算，1K ≈ 中文 700～1000 字。Ollama 預設只開 4K，要更長得自己設。</p>
+  <details>
+    <summary>想知道更多：KV cache 怎麼算</summary>
+    <div>
+      <p>每個 token 在每一層都存一份 Key 和一份 Value（第 1 章 1.6 的 attention）：</p>
+      <p><code>KV cache ＝ 2 × 層數 × KV 頭數 × 每頭維度 × token 數 × 2 byte</code></p>
+      <p>Qwen3-8B 是 36 層、8 個 KV 頭、每頭 128 維，所以每個 token 約 0.14 MB，8K 就是 1.1 GB，128K 是 18 GB，比 Q4 的模型本體還大。這些數字都在模型的 <code>config.json</code> 裡。同時服務多人，每人各一份。</p>
+    </div>
+  </details>
+</section>
+
+<!-- ===================== 7 ===================== -->
+<section class="step" id="s7">
+  <h3><span class="n">7</span>訓練（微調）時，多了三樣大東西</h3>
+  <div class="one">訓練不只要放模型，還要放「每個參數該怎麼改」的紀錄。全量微調每個參數要 16 byte，是聊天的 8 倍。</div>
+  <div class="grid2">
+    <div>
+      <div class="item"><span class="sq" style="background:var(--c-weight)"></span><div><b>權重</b>（2 byte）：一樣要放。</div></div>
+      <div class="item"><span class="sq" style="background:var(--c-grad)"></span><div><b>梯度</b>（2 byte）：每個參數「錯在哪、該往哪改」。</div></div>
+      <div class="item"><span class="sq" style="background:var(--c-opt)"></span><div><b>優化器狀態</b>（12 byte）：Adam 替每個參數記的兩本筆記（最近改得多猛、方向穩不穩），再加一份高精度備份。<b>最大的一塊。</b></div></div>
+      <div class="item"><span class="sq" style="background:var(--c-act)"></span><div><b>中間結果</b>：計算過程每一步都要留著，對完答案才能倒推回去改。跟資料長度成正比。</div></div>
+    </div>
+    <div class="box" style="margin:0">
+      <div class="muted">比喻：考生在上課學習</div>
+      除了知識，他還得帶批改紀錄（梯度）、兩本學習筆記（優化器），以及每題的計算過程（中間結果），對完答案才知道錯在哪一步。
+    </div>
+  </div>
+  <p><b>省顯存的兩招</b>：</p>
+  <ul>
+    <li><b>LoRA</b>：本體凍結不改，只在旁邊加一小組新參數（不到 1%）來訓練。梯度和優化器只要替這 1% 準備。</li>
+    <li><b>QLoRA</b>：LoRA 再加上把凍結的本體量化成 4 bit（第 4 步），本體也縮成四分之一。</li>
+  </ul>
+  <p>Qwen3-8B、每筆 1024 token 實際算一次：</p>
+  <div class="hbars" id="tBars"></div>
+  <div class="legend" id="tLegend"></div>
+  <details>
+    <summary>想知道更多：這三個數字怎麼來的</summary>
+    <div>
+      <table>
+        <tr><th>方法</th><th class="num">權重</th><th class="num">梯度＋優化器</th><th class="num">中間結果</th><th class="num">雜項</th><th class="num">合計</th></tr>
+        <tr><td>全量微調</td><td class="num">15.3</td><td class="num">106.8</td><td class="num">2.4</td><td class="num">1.0</td><td class="num">約 125 GB</td></tr>
+        <tr><td>LoRA</td><td class="num">15.3</td><td class="num">0.7</td><td class="num">2.4</td><td class="num">1.0</td><td class="num">約 19 GB</td></tr>
+        <tr><td>QLoRA</td><td class="num">5.7</td><td class="num">0.7</td><td class="num">2.4</td><td class="num">1.0</td><td class="num">約 10 GB</td></tr>
+      </table>
+      <p>假設 batch 1、LoRA rank 16、開 gradient checkpointing（只留每層的輸入，倒推時再重算，用時間換空間）。這是估算，實際會因工具和設定差一兩成，拿來判斷「該用哪個等級的卡」就好。</p>
+    </div>
+  </details>
+</section>
+
+<h2 class="part">第四部分　實際挑一個</h2>
+
+<!-- ===================== 8 ===================== -->
+<section class="step" id="s8">
+  <h3><span class="n">8</span>聊天速度：頻寬 ÷ 模型大小</h3>
+  <div class="one">每生一個字，顯卡都要把整個模型從顯存讀一遍。所以速度上限 ≈ 頻寬 ÷ 模型大小。</div>
+  <p>像一個人每寫一個字，都得把整本書從頭翻一遍：書越薄、翻得越快，字就寫得越快。</p>
+  <table>
+    <tr><th>Q4_K_M、8K 對話</th><th class="num">RTX 4090（1008 GB/s）</th><th class="num">RTX 4060 Ti（288 GB/s）</th></tr>
+    <tr><td>Qwen3-8B（每字讀約 5.8 GB）</td><td class="num">≈ 163 字/秒</td><td class="num">≈ 47 字/秒</td></tr>
+    <tr><td>Qwen3-32B（約 20.5 GB）</td><td class="num">≈ 46 字/秒</td><td class="num">放不下</td></tr>
+    <tr><td>Qwen3-30B-A3B（MoE，只讀約 2.8 GB）</td><td class="num">≈ 355 字/秒</td><td class="num">放不下</td></tr>
+  </table>
+  <p class="muted">這裡的「字」指 token。實際速度約是上限的五到七成。人閱讀大約每秒 5～10 個 token，所以 20 以上就很順了。</p>
+  <p>兩個結論：<b>同樣 16 GB，頻寬高的卡生字快很多</b>；<b>MoE 模型佔的顯存像大模型，速度像小模型</b>。</p>
+</section>
+
+<!-- ===================== 9 ===================== -->
+<section class="step" id="s9">
+  <h3><span class="n">9</span>怎麼挑模型：先刪，再比</h3>
+  <div class="one">先用條件刪掉不能用的，再拿你自己的 20 個問題比。排行榜只能參考。</div>
+  <div class="funnel">
+    <div>① 刪：授權能不能商用？顯卡放不放得下？支援中文嗎？要不要看圖、呼叫工具？<small>放不放得下用計算機算</small></div>
+    <div>② 縮小：看排行榜和 model card 上的分數，留下 2～3 個<small>注意分數是用什麼版本、什麼設定測的</small></div>
+    <div>③ 比：拿你真正要用的 20 個問題，同樣設定各跑一次<small>這一步最準</small></div>
+  </div>
+  <p><b>新手起手式</b>：先挑「放得下的最大 Q4_K_M 對話版」試；夠用就換小一號（更省、更快），不夠用再換大或考慮微調。</p>
+
+  <div class="box">
+    <b>用計算機驗證一次</b>
+    <p style="margin:6px 0">選模型 → 選要聊天還是微調 → 選你的顯卡，就會告訴你放不放得下、哪一塊最大、怎麼省。</p>
+    <div class="cta">
+      <a class="primary" href="vram-calculator.html">打開顯存計算機</a>
+      <a class="secondary" href="README.md">完整版文件（公式、讀模型頁、延伸閱讀）</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>© 2026 桑尼資料科學 版權所有。本教材以 MIT License 釋出，轉載、改編請保留此聲明。</footer>
+
+<script>
+// ---------- helpers ----------
+const $ = (id) => document.getElementById(id);
+function segment(el, options, initial, onChange) {
+  let current = initial;
+  el.innerHTML = "";
+  options.forEach((opt, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = opt.label;
+    if (i === current) b.classList.add("on");
+    b.addEventListener("click", () => {
+      current = i;
+      [...el.children].forEach((c, j) => c.classList.toggle("on", j === i));
+      onChange(i);
+    });
+    el.appendChild(b);
+  });
+}
+const fmt = (x, d = 1) => x.toFixed(d);
+
+// ---------- 1. name dissector ----------
+const NAME_A = [
+  ["Qwen3", "<b>家族與世代</b>：阿里巴巴的 Qwen，第 3 代。數字越大越新，跨代通常進步很多。"],
+  ["30B", "<b>總參數量</b>：300 億個參數。決定要多少顯存（第 2 步）。"],
+  ["A3B", "<b>啟用參數</b>：每個字只用到 30 億（MoE 模型才有這段）。決定速度（第 2、8 步）。"],
+  ["Instruct", "<b>練到哪一步</b>：對話版，會聽指令。要聊天、做 Agent 選這個（第 3 步）。"],
+  ["2507", "<b>版本日期</b>：2025 年 7 月更新的版本。同名模型以新的為準。"],
+  ["FP8", "<b>存檔格式</b>：每個參數用 8 bit 存，比原檔小一半（第 4 步）。沒寫通常就是 BF16 原檔。"],
+];
+const NAME_B = [
+  ["qwen3", "<b>模型</b>：Qwen3 家族。Ollama 上的預設多半是對話版。"],
+  [":", null],
+  ["8b", "<b>大小</b>：80 億參數。"],
+  ["q4_K_M", "<b>量化等級</b>：4 bit 左右，最常用的甜蜜點（第 4 步）。不寫標籤時，Ollama 預設多半就是它。"],
+];
+function buildName(el, parts, sep) {
+  el.innerHTML = "";
+  parts.forEach(([text, info], i) => {
+    if (info === null) {
+      const s = document.createElement("span");
+      s.className = "dash"; s.textContent = text; el.appendChild(s); return;
+    }
+    if (i > 0 && sep && parts[i - 1][1] !== null) {
+      const s = document.createElement("span");
+      s.className = "dash"; s.textContent = sep; el.appendChild(s);
+    }
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = text;
+    b.addEventListener("click", () => {
+      document.querySelectorAll(".name button").forEach((x) => x.classList.remove("on"));
+      b.classList.add("on");
+      $("nameExplain").innerHTML = info;
+    });
+    el.appendChild(b);
+  });
+}
+buildName($("nameA"), NAME_A, "-");
+buildName($("nameB"), NAME_B, "-");
+
+// ---------- 4. quantization demo ----------
+const Q_WEIGHTS = [0.12, -0.53, 0.31, 0.04, -0.22, 0.47, -0.08, 0.66];
+const Q_BITS = [8, 4, 3, 2];
+function quantize(bits) {
+  const levels = 2 ** (bits - 1) - 1;            // symmetric: -levels..levels
+  const maxAbs = Math.max(...Q_WEIGHTS.map(Math.abs));
+  const step = maxAbs / levels;
+  const rows = Q_WEIGHTS.map((w) => {
+    const q = Math.round(w / step);
+    const r = q * step;
+    return { w, q, r, err: Math.abs(w - r) };
+  });
+  return { levels, step, rows };
+}
+function renderQuant(bitIdx) {
+  const bits = Q_BITS[bitIdx];
+  const { levels, step, rows } = quantize(bits);
+  const lo = -0.7, hi = 0.7;
+  const pos = (v) => ((v - lo) / (hi - lo)) * 100;
+  let html = '<div class="axis"></div>';
+  if (levels <= 15) {
+    for (let k = -levels; k <= levels; k++) html += `<div class="tick" style="left:${pos(k * step)}%"></div>`;
+  }
+  rows.forEach((x) => {
+    html += `<div class="dot orig" style="left:${pos(x.w)}%"></div>`;
+    html += `<div class="dot rest" style="left:${pos(x.r)}%"></div>`;
+  });
+  $("qRuler").innerHTML = html;
+
+  let t = "<tr><th>參數</th>" + rows.map((_, i) => `<th class="num">#${i + 1}</th>`).join("") + "</tr>";
+  t += "<tr><td>原本</td>" + rows.map((x) => `<td class="num">${fmt(x.w, 2)}</td>`).join("") + "</tr>";
+  t += "<tr><td>÷ 每格寬</td>" + rows.map((x) => `<td class="num">${fmt(x.w / step, 1)}</td>`).join("") + "</tr>";
+  t += "<tr><td>四捨五入＝記成第幾格</td>" + rows.map((x) => `<td class="num"><b>${x.q}</b></td>`).join("") + "</tr>";
+  t += "<tr><td>× 每格寬＝還原</td>" + rows.map((x) => `<td class="num">${fmt(x.r, 3)}</td>`).join("") + "</tr>";
+  t += "<tr><td>誤差</td>" + rows.map((x) => `<td class="num">${fmt(x.err, 3)}</td>`).join("") + "</tr>";
+  $("qTable").innerHTML = t;
+
+  const ex = rows[0];
+  $("qHow").innerHTML =
+    `下面 8 個「原本」是假想的模型參數，示範用。<br>` +
+    `<b>${bits} bit 能存 -${levels} 到 ${levels} 的整數。</b>先在這 8 個裡找「離 0 最遠」的（不管正負，-0.53 算 0.53）：是 #8 的 0.66。` +
+    `就讓 0.66 對到第 ${levels} 格，` +
+    `所以每格寬 0.66 ÷ ${levels} ＝ ${fmt(step, 4)}。<br>` +
+    `以 #1 為例：0.12 ÷ ${fmt(step, 4)} ＝ ${fmt(ex.w / step, 1)}，四捨五入記成 <b>${ex.q}</b>；` +
+    `要用時再乘回來：${ex.q} × ${fmt(step, 4)} ＝ ${fmt(ex.r, 3)}，跟原本的 0.12 差 ${fmt(ex.err, 3)}。` +
+    `<br>硬碟裡只存整數那一行，加上一個「每格寬」。`;
+
+  const avgErr = rows.reduce((s, x) => s + x.err, 0) / rows.length;
+  const zeros = rows.filter((x) => x.q === 0).length;
+  const origBits = Q_WEIGHTS.length * 16;
+  const newBits = Q_WEIGHTS.length * bits + 16;  // plus one 16-bit scale per group
+  $("qSummary").innerHTML =
+    `${bits} bit：刻度 -${levels} 到 ${levels}，每格寬 ${fmt(step, 4)}。平均誤差 ${fmt(avgErr, 3)}` +
+    (zeros > 1 ? `，有 ${zeros} 個參數被擠到 0` : "") +
+    `。<br>佔用空間：原本 8 × 16 = ${origBits} bit，現在 8 × ${bits} + 16（那把尺）= ${newBits} bit。` +
+    (levels > 15 ? "（8 bit 刻度太密，圖上不畫刻度線。）" : "");
+}
+segment($("qBits"), Q_BITS.map((b) => ({ label: `${b} bit` })), 1, renderQuant);
+renderQuant(1);
+
+// ---------- 6. inference memory ----------
+// Qwen3-8B: 8.19B params, 36 layers, 8 KV heads, head_dim 128, KV stored in 16-bit
+const GiB = 1024 ** 3;
+const PARAMS = 8.19e9;
+const KV_BYTES_PER_TOKEN = 2 * 36 * 8 * 128 * 2;
+const OVERHEAD_GB = 1.0;
+const I_FMT = [
+  { label: "BF16 原檔", bits: 16 },
+  { label: "Q8_0", bits: 8.5 },
+  { label: "Q4_K_M", bits: 4.85 },
+];
+const I_CTX = [
+  { label: "4K", tokens: 4096 },
+  { label: "8K", tokens: 8192 },
+  { label: "32K", tokens: 32768 },
+  { label: "128K", tokens: 131072 },
+];
+const I_GPU = [
+  { label: "8 GB", gb: 8 },
+  { label: "12 GB", gb: 12 },
+  { label: "16 GB", gb: 16 },
+  { label: "24 GB", gb: 24 },
+];
+const iState = { fmt: 2, ctx: 1, gpu: 2 };
+function renderInfer() {
+  const weight = (PARAMS * I_FMT[iState.fmt].bits) / 8 / GiB;
+  const kv = (KV_BYTES_PER_TOKEN * I_CTX[iState.ctx].tokens) / GiB;
+  const total = weight + kv + OVERHEAD_GB;
+  const cap = I_GPU[iState.gpu].gb;
+  const scale = Math.max(total, cap) * 1.04;
+  const parts = [
+    [weight, "var(--c-weight)", "權重"],
+    [kv, "var(--c-kv)", "KV"],
+    [OVERHEAD_GB, "var(--c-over)", "雜項"],
+  ];
+  $("iBar").innerHTML = parts
+    .map(([v, c, n]) => `<div style="width:${(v / scale) * 100}%;background:${c}" title="${n} ${fmt(v)} GB">${v / scale > 0.07 ? n : ""}</div>`)
+    .join("");
+  const capPct = (cap / scale) * 100;
+  const capEl = $("iCap");
+  capEl.style.left = capPct + "%";
+  capEl.classList.toggle("flip", capPct > 70);
+  capEl.querySelector("span").textContent = `顯卡 ${cap} GB`;
+  $("iText").innerHTML =
+    `權重 ${fmt(weight)} GB ＋ KV cache ${fmt(kv)} GB ＋ 雜項 ${fmt(OVERHEAD_GB)} GB ＝ <b>${fmt(total)} GB</b>`;
+  const ratio = total / cap;
+  const v = $("iVerdict");
+  if (ratio <= 0.85) {
+    v.className = "verdict v-ok"; v.textContent = `放得下，還剩 ${fmt(cap - total)} GB。`;
+  } else if (ratio <= 1) {
+    v.className = "verdict v-warn"; v.textContent = "剛好塞滿，實際可能會爆。建議留 15% 餘裕：縮短對話或換更小的格式。";
+  } else {
+    v.className = "verdict v-bad";
+    v.textContent = kv > weight
+      ? "放不下。這次主要是對話太長，KV cache 比模型本體還大：把對話長度調短。"
+      : "放不下。模型本體太大：換 Q4_K_M、換小一號的模型，或換顯存更大的卡。";
+  }
+}
+segment($("iFmt"), I_FMT, iState.fmt, (i) => { iState.fmt = i; renderInfer(); });
+segment($("iCtx"), I_CTX, iState.ctx, (i) => { iState.ctx = i; renderInfer(); });
+segment($("iGpu"), I_GPU, iState.gpu, (i) => { iState.gpu = i; renderInfer(); });
+renderInfer();
+
+// ---------- 7. training comparison (Qwen3-8B, seq 1024, batch 1, r=16, checkpointing) ----------
+const T_ROWS = [
+  { name: "全量微調", parts: [15.3, 15.3, 91.5, 2.4, 1.0], fit: "要 2 張 80GB 的 H100" },
+  { name: "LoRA", parts: [15.3, 0.1, 0.6, 2.4, 1.0], fit: "24GB（RTX 4090）" },
+  { name: "QLoRA", parts: [5.7, 0.1, 0.6, 2.4, 1.0], fit: "12GB 勉強、16GB 舒服" },
+];
+const T_COLORS = ["var(--c-weight)", "var(--c-grad)", "var(--c-opt)", "var(--c-act)", "var(--c-over)"];
+const T_NAMES = ["權重", "梯度", "優化器狀態", "中間結果", "雜項"];
+(function renderTrain() {
+  const max = Math.max(...T_ROWS.map((r) => r.parts.reduce((a, b) => a + b, 0)));
+  $("tBars").innerHTML = T_ROWS.map((r) => {
+    const total = r.parts.reduce((a, b) => a + b, 0);
+    const segs = r.parts.map((v, i) => `<div style="width:${(v / max) * 100}%;background:${T_COLORS[i]}" title="${T_NAMES[i]} ${fmt(v)} GB"></div>`).join("");
+    return `<div class="row"><div><b>${r.name}</b><br><span class="muted">${r.fit}</span></div><div class="track">${segs}</div><div class="num"><b>${Math.round(total)} GB</b></div></div>`;
+  }).join("");
+  $("tLegend").innerHTML = T_NAMES.map((n, i) => `<span class="sq" style="background:${T_COLORS[i]}"></span>${n}`).join("　");
+})();
+
+// ---------- nav highlight ----------
+const sections = [...document.querySelectorAll("section.step")];
+const links = [...document.querySelectorAll("#nav a")];
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((e) => {
+    if (!e.isIntersecting) return;
+    links.forEach((a) => {
+      const on = a.getAttribute("href") === "#" + e.target.id;
+      a.classList.toggle("on", on);
+      if (on) a.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+  });
+}, { rootMargin: "-40% 0px -55% 0px" });
+sections.forEach((s) => observer.observe(s));
+</script>
+</body>
+</html>

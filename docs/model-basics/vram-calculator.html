@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM 顯存計算機：這張卡跑得動嗎？</title>
+<style>
+  :root {
+    --navy: #051C2C; --ink: #1F2D3A; --muted: #5B6B79; --line: #C5CED6;
+    --panel: #F7F9FB; --soft: #F0F3F7; --white: #FFFFFF;
+    --c-weight: #2F5D8A; --c-kv: #E8590C; --c-grad: #7B4FA0; --c-opt: #B0398A;
+    --c-act: #2B8A6E; --c-logit: #8A6D1F; --c-over: #9AA7B2;
+    --ok: #2B8A3E; --warn: #C27C0E; --bad: #C92A2A;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); background: var(--white);
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", Helvetica, Arial, sans-serif;
+    font-size: 15px; line-height: 1.6;
+  }
+  header { background: var(--navy); color: var(--white); padding: 20px 28px; }
+  header h1 { margin: 0; font-size: 22px; font-weight: 700; }
+  header p { margin: 4px 0 0; color: #C9D4DE; font-size: 14px; }
+  main { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 24px; padding: 24px 28px; max-width: 1280px; margin: 0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; padding: 16px; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; color: var(--navy); }
+  .step { display: inline-block; background: var(--navy); color: var(--white); border-radius: 50%; width: 22px; height: 22px; text-align: center; line-height: 22px; font-size: 13px; margin-right: 6px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  select, input[type=number] {
+    width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--white); color: var(--ink); font: inherit;
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button {
+    flex: 1 1 auto; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--white); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .seg button.on { background: var(--navy); border-color: var(--navy); color: var(--white); }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--navy); font-size: 14px; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: var(--ink); }
+  .verdict { border-radius: 8px; padding: 16px 18px; color: var(--white); margin-bottom: 16px; }
+  .verdict .big { font-size: 24px; font-weight: 700; }
+  .verdict .sub { font-size: 14px; opacity: .92; }
+  .v-ok { background: var(--ok); } .v-warn { background: var(--warn); } .v-bad { background: var(--bad); }
+  .bar-wrap { position: relative; margin: 26px 0 8px; }
+  .bar { display: flex; height: 40px; border-radius: 6px; overflow: hidden; background: var(--soft); border: 1px solid var(--line); }
+  .bar div { height: 100%; min-width: 0; }
+  .cap { position: absolute; top: -22px; bottom: -6px; border-left: 2px dashed var(--navy); }
+  .cap span { position: absolute; top: 0; left: 4px; font-size: 12px; color: var(--navy); white-space: nowrap; transform: translateY(-2px); }
+  .cap.flip span { left: auto; right: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .formula { font-family: Consolas, "Courier New", monospace; font-size: 12.5px; color: var(--muted); }
+  .tips li { margin-bottom: 4px; }
+  .speed { font-size: 14px; }
+  .speed b { font-size: 20px; color: var(--navy); }
+  footer { color: var(--muted); font-size: 12.5px; padding: 0 28px 24px; max-width: 1280px; margin: 0 auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LLM 顯存計算機：這張卡跑得動嗎？</h1>
+  <p>選模型、選要做什麼、選顯卡，看顯存被哪幾塊吃掉。原理見同資料夾的 README.md 第 5、6 節。</p>
+</header>
+
+<main>
+<section>
+  <div class="card">
+    <h2><span class="step">1</span>模型</h2>
+    <select id="model"></select>
+    <div class="hint" id="modelNote"></div>
+    <details id="archBox">
+      <summary>架構參數（從 config.json 抄，改了就變自訂模型）</summary>
+      <div class="row">
+        <div><label>總參數量（B）</label><input type="number" id="pTotal" step="0.01" min="0.01"></div>
+        <div><label>每個 token 啟用（B）</label><input type="number" id="pActive" step="0.01" min="0.01"></div>
+      </div>
+      <div class="row">
+        <div><label>層數 num_hidden_layers</label><input type="number" id="layers" min="1"></div>
+        <div><label>寬度 hidden_size</label><input type="number" id="hidden" min="1"></div>
+      </div>
+      <div class="row">
+        <div><label>注意力頭 num_attention_heads</label><input type="number" id="heads" min="1"></div>
+        <div><label>KV 頭 num_key_value_heads</label><input type="number" id="kvHeads" min="1"></div>
+      </div>
+      <div class="row">
+        <div><label>head_dim</label><input type="number" id="headDim" min="1"></div>
+        <div><label>詞表 vocab_size</label><input type="number" id="vocab" min="1"></div>
+      </div>
+      <div class="row">
+        <div><label>MLP 寬度 intermediate_size</label><input type="number" id="ffn" min="0"></div>
+        <div><label>專家數 num_experts（非 MoE 填 0）</label><input type="number" id="experts" min="0"></div>
+      </div>
+      <div class="row">
+        <div><label>專家 MLP 寬度 moe_intermediate_size</label><input type="number" id="expertFfn" min="0"></div>
+        <div><label>輸入輸出共用詞表</label><select id="tied"><option value="0">否</option><option value="1">是（tie_word_embeddings）</option></select></div>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">2</span>要做什麼</h2>
+    <div class="seg" id="task">
+      <button data-v="infer" class="on">推理（聊天）</button>
+      <button data-v="qlora">QLoRA 微調</button>
+      <button data-v="lora">LoRA 微調</button>
+      <button data-v="full">全量微調</button>
+    </div>
+
+    <div id="inferBox">
+      <label>權重精度（量化格式）</label>
+      <select id="quant"></select>
+      <div class="row">
+        <div><label>context 長度（token）</label><input type="number" id="ctx" value="8192" min="128" step="1024"></div>
+        <div><label>同時處理幾個請求</label><input type="number" id="batchInfer" value="1" min="1"></div>
+      </div>
+      <label>KV cache 精度</label>
+      <select id="kvBits"><option value="16">16-bit（預設）</option><option value="8">8-bit（省一半，略降品質）</option></select>
+    </div>
+
+    <div id="trainBox" hidden>
+      <div class="row">
+        <div><label>每筆資料長度（token）</label><input type="number" id="seq" value="1024" min="128" step="256"></div>
+        <div><label>batch size</label><input type="number" id="batchTrain" value="1" min="1"></div>
+      </div>
+      <div id="rankBox">
+        <label>LoRA rank r（加在全部 Linear 層）</label>
+        <input type="number" id="rank" value="16" min="1">
+      </div>
+      <label class="check"><input type="checkbox" id="ckpt" checked> 開 gradient checkpointing（省 activation，慢約兩到三成）</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">3</span>硬體</h2>
+    <select id="gpu"></select>
+    <div class="row">
+      <div><label>顯存（GB）</label><input type="number" id="vram" min="1" step="1"></div>
+      <div><label>記憶體頻寬（GB/s）</label><input type="number" id="bw" min="1" step="1"></div>
+    </div>
+    <div class="hint" id="gpuNote"></div>
+  </div>
+</section>
+
+<section>
+  <div class="verdict" id="verdict"><div class="big"></div><div class="sub"></div></div>
+
+  <div class="card">
+    <h2>顯存被誰吃掉</h2>
+    <div class="bar-wrap"><div class="bar" id="bar"></div><div class="cap" id="cap"><span></span></div></div>
+    <table>
+      <thead><tr><th>項目</th><th>白話</th><th style="text-align:right">GB</th></tr></thead>
+      <tbody id="rows"></tbody>
+      <tfoot><tr><th colspan="2">合計</th><td class="num" id="total"></td></tr></tfoot>
+    </table>
+  </div>
+
+  <div class="card" id="speedCard">
+    <h2>生成速度的天花板</h2>
+    <div class="speed" id="speed"></div>
+  </div>
+
+  <div class="card">
+    <h2 id="tipsTitle">放不下的時候</h2>
+    <ul class="tips" id="tips"></ul>
+  </div>
+
+  <div class="card">
+    <h2>公式明細</h2>
+    <table><tbody id="formulas"></tbody></table>
+  </div>
+</section>
+</main>
+
+<footer>
+  估算值，不是保證值：不同推理引擎（Ollama、vLLM、transformers）的額外開銷差很多，實際用量以 <code>nvidia-smi</code> 或 <code>ollama ps</code> 為準。
+  GB 以 1024³ bytes 計，和顯卡標示的容量同一個單位。預設模型的架構參數取自各模型 Hugging Face 上的 config.json，並以參數量反推核對過（2026-12）。
+  <br>© 2026 桑尼資料科學 版權所有。本教材以 MIT License 釋出，轉載、改編請保留此聲明。
+</footer>
+
+<script>
+// ---------- Data ----------
+// [label, totalB, activeB, layers, hidden, heads, kvHeads, headDim, ffn, vocab, tied, experts, expertFfn, note]
+const MODELS = [
+  ["Qwen2.5-0.5B-Instruct（本課 Lab 6 用）", 0.49, 0.49, 24, 896, 14, 2, 64, 4864, 151936, 1, 0, 0, "最小的入門尺寸，筆電 CPU 也跑得動。"],
+  ["Qwen2.5-3B-Instruct（本課預設 qwen2.5:3b）", 3.09, 3.09, 36, 2048, 16, 2, 128, 11008, 151936, 1, 0, 0, "Ollama 上的 qwen2.5:3b 是它的 Q4_K_M 版本。"],
+  ["Qwen2.5-7B-Instruct", 7.62, 7.62, 28, 3584, 28, 4, 128, 18944, 152064, 0, 0, 0, ""],
+  ["Llama-3.1-8B-Instruct", 8.03, 8.03, 32, 4096, 32, 8, 128, 14336, 128256, 0, 0, 0, "gated 模型，要先在 Hugging Face 同意授權。"],
+  ["Qwen3-8B", 8.19, 8.19, 36, 4096, 32, 8, 128, 12288, 151936, 0, 0, 0, "Qwen3 的「Qwen3-8B」就是對話版，基座另叫 Qwen3-8B-Base。"],
+  ["Qwen3-14B", 14.77, 14.77, 40, 5120, 40, 8, 128, 17408, 151936, 0, 0, 0, ""],
+  ["Qwen3-32B", 32.76, 32.76, 64, 5120, 64, 8, 128, 25600, 151936, 0, 0, 0, ""],
+  ["Qwen3-30B-A3B（MoE）", 30.53, 3.35, 48, 2048, 32, 4, 128, 0, 151936, 0, 128, 768, "MoE：顯存看總參數 30.5B，速度看每個 token 只啟用的 3.3B。"],
+  ["Llama-3.1-70B-Instruct", 70.55, 70.55, 80, 8192, 64, 8, 128, 28672, 128256, 0, 0, 0, ""],
+];
+
+// [label, bitsPerWeight, note]
+const QUANTS = [
+  ["BF16 / FP16（原始精度）", 16, "Hugging Face 上 safetensors 的預設格式。"],
+  ["FP8 / INT8", 8, "vLLM 常用；需要 RTX 40、L4、H100 以上才有 FP8 硬體加速。"],
+  ["GGUF Q8_0", 8.5, "幾乎無損。"],
+  ["GGUF Q6_K", 6.56, ""],
+  ["GGUF Q5_K_M", 5.69, ""],
+  ["GGUF Q4_K_M（Ollama 預設）", 4.85, "品質與大小的甜蜜點，Ollama 的預設標籤多半是它。"],
+  ["AWQ / GPTQ 4-bit", 4.25, "GPU 專用的 4-bit 格式，vLLM 常用。"],
+  ["GGUF Q3_K_M", 3.91, "開始明顯變笨，放不下才考慮。"],
+];
+
+// [label, vramGB, bandwidthGBs, usableRatio, note]
+const GPUS = [
+  ["RTX 3060 12GB", 12, 360, 1, "Ampere，支援 BF16。"],
+  ["RTX 4060 Ti 16GB", 16, 288, 1, "顯存大但頻寬窄，生成速度偏慢。"],
+  ["RTX 4070 / 4070 SUPER 12GB", 12, 504, 1, ""],
+  ["RTX 4080 16GB", 16, 717, 1, ""],
+  ["RTX 3090 24GB", 24, 936, 1, ""],
+  ["RTX 4090 24GB", 24, 1008, 1, ""],
+  ["RTX 5090 32GB", 32, 1792, 1, "Blackwell，支援 FP4。"],
+  ["Colab T4 16GB", 16, 320, 0.94, "Turing 架構不支援 BF16，訓練要改用 FP16；實際可用約 15GB。"],
+  ["L4 24GB（雲端）", 24, 300, 1, ""],
+  ["A100 40GB", 40, 1555, 1, ""],
+  ["A100 80GB", 80, 2039, 1, ""],
+  ["H100 80GB SXM", 80, 3350, 1, ""],
+  ["Mac M4 Pro 48GB 統一記憶體", 48, 273, 0.75, "統一記憶體 CPU、GPU 共用，macOS 預設只讓 GPU 用大約四分之三；不支援 CUDA，用 Ollama、LM Studio、MLX。"],
+  ["Mac M4 Max 128GB 統一記憶體", 128, 546, 0.75, "同上，GPU 預設約可用四分之三。"],
+  ["自訂", 24, 1000, 1, "自己填顯存與頻寬（規格表上的 Memory Bandwidth）。"],
+];
+
+const GiB = 1024 ** 3;
+const RUNTIME_OVERHEAD_GB = 1.0;     // CUDA context, cuBLAS workspace, allocator slack (rule of thumb)
+const NF4_BITS = 4.127;              // NF4 + double-quantized block constants (QLoRA paper)
+const LOGIT_BYTES = 14;              // per vocab entry during loss: bf16 logits + fp32 copy + log-softmax + grad
+
+// ---------- Pure estimation (no DOM) ----------
+function archCounts(m) {
+  const qDim = m.heads * m.headDim, kvDim = m.kvHeads * m.headDim;
+  const attnLinear = m.hidden * qDim + 2 * m.hidden * kvDim + qDim * m.hidden;
+  const mlpLinear = m.experts > 0 ? m.experts * 3 * m.hidden * m.expertFfn : 3 * m.hidden * m.ffn;
+  const linearParams = m.layers * (attnLinear + mlpLinear);
+  const loraPerRank = m.layers * (
+    (m.hidden + qDim) + 2 * (m.hidden + kvDim) + (qDim + m.hidden) +
+    (m.experts > 0 ? m.experts * 3 * (m.hidden + m.expertFfn) : 3 * (m.hidden + m.ffn))
+  );
+  return { linearParams, loraPerRank };
+}
+
+function estimate(m, o) {
+  const P = m.totalB * 1e9, Pact = Math.min(m.activeB, m.totalB) * 1e9;  // active can never exceed total
+  const { linearParams, loraPerRank } = archCounts(m);
+  const items = [];
+  const add = (key, gb, formula) => items.push({ key, gb, formula });
+
+  if (o.task === "infer") {
+    const wBytes = P * o.bits / 8;
+    add("weight", wBytes / GiB, `${m.totalB}B 參數 × ${o.bits} bit ÷ 8`);
+    const kvBytes = 2 * m.layers * m.kvHeads * m.headDim * o.ctx * o.batch * (o.kvBits / 8);
+    add("kv", kvBytes / GiB, `2(K和V) × ${m.layers} 層 × ${m.kvHeads} KV 頭 × ${m.headDim} × ${o.ctx} token × ${o.batch} 請求 × ${o.kvBits / 8} byte`);
+    add("over", RUNTIME_OVERHEAD_GB, "CUDA context、運算暫存區（經驗值）");
+  } else {
+    const b = o.batch, s = o.seq, h = m.hidden, L = m.layers;
+    const loraParams = o.task === "full" ? 0 : loraPerRank * o.rank;
+    if (o.task === "full") {
+      add("weight", P * 2 / GiB, `${m.totalB}B × 2 byte（BF16）`);
+      add("grad", P * 2 / GiB, `${m.totalB}B × 2 byte，每個參數一個梯度`);
+      add("opt", P * 12 / GiB, `${m.totalB}B × 12 byte（FP32 主權重 4 + Adam 兩份狀態 8）`);
+    } else {
+      if (o.task === "lora") {
+        add("weight", P * 2 / GiB, `${m.totalB}B × 2 byte（BF16，凍結）`);
+      } else {
+        const other = P - linearParams;
+        add("weight", (linearParams * NF4_BITS / 8 + other * 2) / GiB,
+          `Linear ${(linearParams / 1e9).toFixed(2)}B × 4 bit（NF4）＋ 其餘 ${(other / 1e9).toFixed(2)}B（詞表、norm）× 2 byte`);
+      }
+      add("grad", loraParams * 4 / GiB, `LoRA 參數 ${(loraParams / 1e6).toFixed(1)}M × 4 byte（只有它們要梯度）`);
+      add("opt", loraParams * 12 / GiB, `LoRA 參數 ${(loraParams / 1e6).toFixed(1)}M × 12 byte（FP32 權重 4 + Adam 8）`);
+    }
+    const perLayerFull = 34 * b * s * h;                     // 16-bit activations per layer, FlashAttention
+    const actBytes = o.ckpt ? (2 * b * s * h * L + perLayerFull) : perLayerFull * L;
+    add("act", actBytes / GiB, o.ckpt
+      ? `每層只留輸入 2·b·s·h × ${L} 層 ＋ 重算一層 34·b·s·h（b=${b}, s=${s}, h=${h}）`
+      : `34·b·s·h × ${L} 層（b=${b}, s=${s}, h=${h}）`);
+    add("logit", b * s * m.vocab * LOGIT_BYTES / GiB, `b × s × 詞表 ${m.vocab} × 約 ${LOGIT_BYTES} byte（BF16 logits、FP32 副本、softmax、梯度同時存在）`);
+    add("over", RUNTIME_OVERHEAD_GB, "CUDA context、運算暫存區（經驗值）");
+    o.loraParams = loraParams;
+  }
+  const total = items.reduce((a, x) => a + x.gb, 0);
+  const result = { items, total };
+  if (o.task === "infer") {
+    const perTokenRead = Pact * o.bits / 8 + 2 * m.layers * m.kvHeads * m.headDim * o.ctx * (o.kvBits / 8);
+    result.tokPerSec = o.bandwidth * 1e9 / perTokenRead;
+  }
+  return result;
+}
+
+if (typeof module !== "undefined") module.exports = { MODELS, QUANTS, GPUS, estimate, archCounts };
+
+// ---------- UI ----------
+if (typeof document !== "undefined") {
+  const $ = (id) => document.getElementById(id);
+  const ARCH = ["pTotal", "pActive", "layers", "hidden", "heads", "kvHeads", "headDim", "ffn", "vocab", "tied", "experts", "expertFfn"];
+  const META = {
+    weight: ["模型權重", "模型本身。推理、訓練都要整份放進來", "var(--c-weight)"],
+    kv: ["KV cache", "讀過的每個 token 留下的筆記，context 越長越大", "var(--c-kv)"],
+    grad: ["梯度", "每個要訓練的參數「該往哪調」", "var(--c-grad)"],
+    opt: ["優化器狀態", "Adam 為每個要訓練的參數記的兩份歷史，加上 FP32 副本", "var(--c-opt)"],
+    act: ["activation", "前向計算的中間結果，留著給反向傳播用", "var(--c-act)"],
+    logit: ["輸出 logits", "每個位置對整個詞表打的分數；詞表十幾萬時很大，Unsloth 等工具會用 fused loss 省掉大半", "var(--c-logit)"],
+    over: ["執行開銷", "驅動、函式庫、暫存區", "var(--c-over)"],
+  };
+  let task = "infer";
+
+  MODELS.forEach((m, i) => $("model").add(new Option(m[0], i)));
+  $("model").add(new Option("自訂模型（展開下方填架構）", "custom"));
+  QUANTS.forEach((q, i) => $("quant").add(new Option(q[0], i)));
+  $("quant").value = "5";
+  GPUS.forEach((g, i) => $("gpu").add(new Option(g[0], i)));
+  $("gpu").value = "5";
+
+  function loadModel() {
+    const v = $("model").value;
+    if (v === "custom") { $("archBox").open = true; $("modelNote").textContent = "自訂：照模型 repo 的 config.json 填。"; return; }
+    const m = MODELS[+v];
+    [m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], m[12]].forEach((x, i) => { $(ARCH[i]).value = x; });
+    $("modelNote").textContent = m[13];
+  }
+  function loadGpu() {
+    const g = GPUS[+$("gpu").value];
+    $("vram").value = g[1]; $("bw").value = g[2];
+    $("gpuNote").textContent = g[4];
+  }
+  const num = (id) => Math.max(0, parseFloat($(id).value) || 0);
+  const fmt = (x) => x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2);
+
+  function render() {
+    const m = {
+      totalB: num("pTotal"), activeB: num("pActive") || num("pTotal"), layers: num("layers"), hidden: num("hidden"),
+      heads: num("heads"), kvHeads: num("kvHeads"), headDim: num("headDim"), ffn: num("ffn"), vocab: num("vocab"),
+      tied: +$("tied").value, experts: num("experts"), expertFfn: num("expertFfn"),
+    };
+    const q = QUANTS[+$("quant").value];
+    const g = GPUS[+$("gpu").value];
+    const o = {
+      task, bits: q[1], ctx: num("ctx"), batch: task === "infer" ? Math.max(1, num("batchInfer")) : Math.max(1, num("batchTrain")),
+      kvBits: +$("kvBits").value, seq: num("seq"), rank: Math.max(1, num("rank")), ckpt: $("ckpt").checked, bandwidth: num("bw"),
+    };
+    const r = estimate(m, o);
+    const usable = num("vram") * g[3];
+
+    // verdict
+    const ratio = r.total / usable;
+    const v = $("verdict");
+    v.className = "verdict " + (ratio <= 0.85 ? "v-ok" : ratio <= 1 ? "v-warn" : "v-bad");
+    v.querySelector(".big").textContent = ratio <= 0.85 ? "放得下" : ratio <= 1 ? "勉強放得下，很緊" : "放不下";
+    v.querySelector(".sub").textContent =
+      `需要約 ${fmt(r.total)} GB，可用約 ${fmt(usable)} GB（${(ratio * 100).toFixed(0)}%）。` +
+      (ratio > 1 && task === "infer" ? " Ollama 這時會把部分層丟給 CPU，能跑但會慢很多。" : "");
+
+    // bar
+    const scale = Math.max(r.total, usable) * 1.04;
+    $("bar").innerHTML = r.items.map((x) =>
+      `<div title="${META[x.key][0]} ${fmt(x.gb)} GB" style="width:${(x.gb / scale) * 100}%;background:${META[x.key][2]}"></div>`).join("");
+    const capPct = (usable / scale) * 100;
+    $("cap").style.left = capPct + "%";
+    $("cap").classList.toggle("flip", capPct > 70);
+    $("cap").querySelector("span").textContent = `可用 ${fmt(usable)} GB`;
+
+    // table
+    $("rows").innerHTML = r.items.map((x) =>
+      `<tr><td><span class="sw" style="background:${META[x.key][2]}"></span>${META[x.key][0]}</td><td>${META[x.key][1]}</td><td class="num">${fmt(x.gb)}</td></tr>`).join("");
+    $("total").textContent = fmt(r.total);
+    $("formulas").innerHTML = r.items.map((x) =>
+      `<tr><td>${META[x.key][0]}</td><td class="formula">${x.formula}</td></tr>`).join("") +
+      (task !== "infer" && task !== "full" ? `<tr><td>LoRA 參數量</td><td class="formula">r=${o.rank} → ${(o.loraParams / 1e6).toFixed(1)}M，佔總參數 ${(o.loraParams / (m.totalB * 1e9) * 100).toFixed(2)}%</td></tr>` : "");
+
+    // speed
+    $("speedCard").hidden = task !== "infer";
+    if (task === "infer") {
+      $("speed").innerHTML =
+        `單一請求約 <b>${r.tokPerSec.toFixed(0)}</b> token/秒（理論上限）<br>` +
+        `<span class="hint">生成每個 token 都要把啟用的權重從顯存讀一遍：頻寬 ${o.bandwidth} GB/s ÷ 每個 token 要讀的 bytes。` +
+        `實際通常只有上限的一半到七成多；放不下而分給 CPU 時會再掉一個數量級。</span>`;
+    }
+
+    // tips
+    const tips = [];
+    if (task === "infer") {
+      if (q[1] > 4.85) tips.push("換成 Q4_K_M：權重縮到 16-bit 的三成左右，品質只掉一點。");
+      if (o.ctx > 8192) tips.push(`把 context 從 ${o.ctx} 降到 8192：KV cache 跟著等比例縮小。`);
+      if (o.kvBits === 16) tips.push("KV cache 改 8-bit（Ollama 設 OLLAMA_KV_CACHE_TYPE=q8_0，需同時開 flash attention）。");
+      tips.push("換小一號的模型；同家族的 7B／8B 用 Q4_K_M，通常比 14B 用 Q3 好用。");
+    } else {
+      if (task === "full") tips.push("改用 LoRA：梯度和優化器狀態只剩不到 1% 參數的份量。");
+      if (task === "lora") tips.push("改用 QLoRA：凍結的權重壓成 4-bit，約剩原本的三成。");
+      if (!o.ckpt) tips.push("打開 gradient checkpointing：activation 從每層都存，變成每層只留輸入。");
+      if (o.seq > 1024) tips.push(`把每筆資料長度從 ${o.seq} 縮短，或 batch size 設 1、改用 gradient accumulation 湊大 batch。`);
+      tips.push("換小一號的模型先把流程跑通，例如本課 Lab 6 用的 0.5B。");
+    }
+    $("tipsTitle").textContent = ratio > 0.85 ? "放不下的時候" : "還想再省的話";
+    $("tips").innerHTML = tips.map((t) => `<li>${t}</li>`).join("");
+  }
+
+  $("task").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    task = b.dataset.v;
+    [...$("task").children].forEach((x) => x.classList.toggle("on", x === b));
+    $("inferBox").hidden = task !== "infer";
+    $("trainBox").hidden = task === "infer";
+    $("rankBox").hidden = task === "full";
+    render();
+  });
+  $("model").addEventListener("change", () => { loadModel(); render(); });
+  $("gpu").addEventListener("change", () => { loadGpu(); render(); });
+  ARCH.forEach((id) => $(id).addEventListener("input", () => { $("model").value = "custom"; $("modelNote").textContent = "已改成自訂模型。"; render(); }));
+  ["quant", "ctx", "batchInfer", "kvBits", "seq", "batchTrain", "rank", "ckpt"].forEach((id) => $(id).addEventListener("input", render));
+  ["vram", "bw"].forEach((id) => $(id).addEventListener("input", () => { $("gpu").value = String(GPUS.length - 1); render(); }));
+
+  $("model").value = "4";
+  loadModel(); loadGpu(); render();
+}
+</script>
+</body>
+</html>

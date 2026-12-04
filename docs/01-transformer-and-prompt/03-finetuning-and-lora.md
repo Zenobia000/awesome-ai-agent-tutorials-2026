@@ -222,7 +222,7 @@ LoRA 把梯度和優化器狀態縮小了，但凍結的 W 本身仍然要放在
 
 <sub>資料來源：LLaMA-Factory README 硬體需求表（模組六素材地圖核實 2026-11-12）。</sub>
 
-所以一張 RTX 4090（24GB）跑 7B、8B 的 LoRA 是可行的，QLoRA 更有餘裕。代價有兩個：速度慢一點（Raschka 的實測是 QLoRA 省約 33% 顯存、訓練時間多約 39%），以及多一點量化誤差。本課 notebook 的 0.5B 模型用 bf16 就放得下，所以不用 4-bit；QLoRA 在 3.9 節還有一個合併時的陷阱。
+所以一張 RTX 4090（24GB）跑 7B、8B 的 LoRA 是可行的，QLoRA 更有餘裕（想換成自己的模型、序列長度和顯卡算一次，用 [顯存計算機](../model-basics/vram-calculator.html)；原理見 [model-basics 第 5 節](../model-basics/README.md#5-顯存裡到底放了什麼)）。代價有兩個：速度慢一點（Raschka 的實測是 QLoRA 省約 33% 顯存、訓練時間多約 39%），以及多一點量化誤差。本課 notebook 的 0.5B 模型用 bf16 就放得下，所以不用 4-bit；QLoRA 在 3.9 節還有一個合併時的陷阱。
 
 ---
 

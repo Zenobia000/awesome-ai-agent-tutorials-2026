@@ -41,6 +41,7 @@ flowchart BT
 
 - **動手**：上表最後一欄是每章對應的實作模組；每章開頭的「對應教材」列出要跑哪幾本 notebook，結尾再逐本連結。章號和模組號不一一對應（例如第 3 章微調對應模組六），以表格為準。建議讀完一章就跑該章的 Lab。
 - **Python 底子**：看不懂 `class`、`yield`、`@tool`、Pydantic 時，先讀 [python-basics](python-basics/)。
+- **模型與顯卡**：看不懂 `Instruct`、`30B-A3B`、`Q4_K_M`，或不知道自己的卡跑不跑得動，先看[新手版圖解](model-basics/guide.html)，再用[顯存計算機](model-basics/vram-calculator.html)算一次；要查公式看[完整版](model-basics/README.md)。
 - **上課**：[完整投影片](slides/deck/deck.pdf)（223 頁）、[入門版](slides/lite/deck.pdf)（62 頁）。
 
 ## 讀者假設
