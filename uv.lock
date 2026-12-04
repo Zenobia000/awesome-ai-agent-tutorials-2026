@@ -96,6 +96,7 @@ m1 = [
     { name = "transformers" },
 ]
 m2 = [
+    { name = "ollama" },
     { name = "openai" },
     { name = "pandas" },
     { name = "pydantic" },
@@ -199,6 +200,7 @@ m1 = [
     { name = "transformers", specifier = ">=4.45" },
 ]
 m2 = [
+    { name = "ollama", specifier = ">=0.4" },
     { name = "openai", specifier = ">=3.0" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "pydantic", specifier = ">=2.8" },
