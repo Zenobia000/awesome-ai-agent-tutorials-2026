@@ -143,6 +143,22 @@
   .cta a { display: inline-block; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 600; }
   .cta a.primary { background: var(--navy); color: var(--white); }
   .cta a.secondary { border: 1px solid var(--navy); color: var(--navy); }
+  h4 { margin: 22px 0 6px; font-size: 17px; color: var(--navy); }
+  .bits { display: flex; flex-wrap: wrap; gap: 2px; font-family: Consolas, "Courier New", monospace; font-size: 15px; margin: 10px 0; }
+  .bits .b { padding: 2px 6px; border-radius: 3px; color: var(--white); }
+  .bits .bit { padding: 2px 3px; min-width: 18px; text-align: center; font-size: 17px; }
+  .b.s { background: var(--muted); } .b.e { background: var(--c-kv); } .b.m { background: var(--c-weight); } .b.i { background: var(--c-act); }
+  .numin { width: 150px; padding: 5px 8px; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
+  #fTable tr.pick { cursor: pointer; }
+  #fTable tr.pick:hover { background: var(--soft); }
+  #fTable tr.pick.on { background: #E3EAF2; }
+  #fTable tr.pick.on td:first-child { font-weight: 700; color: var(--navy); }
+  .sblock { border: 2px solid var(--navy); border-radius: 8px; padding: 10px 12px; margin: 12px 0; background: var(--panel); }
+  .sbig { font-size: 15px; color: var(--navy); margin-bottom: 8px; }
+  .subs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .subs div { background: var(--c-weight); color: var(--white); border-radius: 4px; padding: 6px 4px; font-size: 12.5px; text-align: center; line-height: 1.35; }
+  .subs small { display: block; opacity: .85; font-size: 11.5px; }
+  @media (max-width: 640px) { .subs { grid-template-columns: repeat(4, 1fr); } }
   footer { color: var(--muted); font-size: 13px; padding: 0 20px 28px; }
 </style>
 </head>
@@ -158,12 +174,13 @@
   <a href="#s1">1 名字</a>
   <a href="#s2">2 幾 B</a>
   <a href="#s3">3 版本</a>
-  <a href="#s4">4 量化</a>
-  <a href="#s5">5 顯卡</a>
-  <a href="#s6">6 聊天佔多少</a>
-  <a href="#s7">7 訓練佔多少</a>
-  <a href="#s8">8 速度</a>
-  <a href="#s9">9 怎麼挑</a>
+  <a href="#s4">4 小數怎麼存</a>
+  <a href="#s5">5 量化</a>
+  <a href="#s6">6 顯卡</a>
+  <a href="#s7">7 聊天佔多少</a>
+  <a href="#s8">8 訓練佔多少</a>
+  <a href="#s9">9 速度</a>
+  <a href="#s10">10 怎麼挑</a>
 </div></nav>
 
 <main>
@@ -174,13 +191,13 @@
   <div class="flow">
     <a class="node" href="#s1"><b>認識模型</b>名字、幾 B、哪個版本</a>
     <div class="arrow">→</div>
-    <a class="node" href="#s4"><b>把檔案壓小</b>量化</a>
+    <a class="node" href="#s4"><b>數字怎麼存</b>BF16、FP8、量化</a>
     <div class="arrow">→</div>
-    <a class="node" href="#s5"><b>認識顯卡</b>只看四個數字</a>
+    <a class="node" href="#s6"><b>認識顯卡</b>四個數字、哪代支援什麼</a>
     <div class="arrow">→</div>
-    <a class="node" href="#s6"><b>放得下嗎</b>聊天、訓練各放什麼</a>
+    <a class="node" href="#s7"><b>放得下嗎</b>聊天、訓練各放什麼</a>
     <div class="arrow">→</div>
-    <a class="node" href="#s8"><b>跑多快、怎麼挑</b>最後用計算機驗證</a>
+    <a class="node" href="#s9"><b>跑多快、怎麼挑</b>最後用計算機驗證</a>
   </div>
   <p class="muted">每一步分三層：<b>一句話</b>（框起來那行）→ <b>白話＋圖</b>（直接看得到）→ <b>想知道更多</b>（點開才看得到，第一次讀可以跳過）。</p>
 </section>
@@ -221,7 +238,7 @@
     <tr><td>7B～14B</td><td>一般聊天、摘要、寫簡單程式，<b>個人電腦最常用</b></td><td class="num">14～28 GB</td></tr>
     <tr><td>30B～70B</td><td>接近商用 API 的水準</td><td class="num">60～140 GB</td></tr>
   </table>
-  <p class="muted">原始檔案 ＝ 參數量 × 2 byte。這些數字太大？第 4 步的量化會把它們壓到四分之一左右。</p>
+  <p class="muted">原始檔案 ＝ 參數量 × 2 byte。這些數字太大？第 4、5 步會講怎麼把它們壓到四分之一左右。</p>
   <details>
     <summary>想知道更多：30B-A3B、8x7B 這種寫法</summary>
     <div>
@@ -270,9 +287,80 @@
 
 <!-- ===================== 4 ===================== -->
 <section class="step" id="s4">
-  <h3><span class="n">4</span>量化：把模型壓小</h3>
+  <h3><span class="n">4</span>小數在電腦裡怎麼存：FP32、BF16、FP16、FP8</h3>
+  <div class="one">bit 只是一排 0 和 1，要當成整數還是小數，看你怎麼「解讀」。浮點數就是二進位的科學記號：存「有效數字」和「小數點要移幾位」。</div>
+  <p>常見的疑問：8 bit 不是只能存 0～255 的整數嗎？其實 8 個 bit 只是 256 種 0／1 的排列，<b>每種排列代表哪個數字，是事先約定好的</b>。約定成 0、1、2…255，就是整數（INT8）；約定成下面這種科學記號，同樣 8 個 bit 就能表示小數（FP8）。</p>
+  <div class="box">
+    <b>先看結論：模型的權重有兩種存小數的方法</b>
+    <div class="grid2" style="margin-top:8px">
+      <div>
+        <b style="color:var(--c-kv)">① 浮點數：每個數字自帶指數</b><br>
+        BF16、FP16、FP8 用這種。像 0.000123 寫成 1.23 × 10<sup>-4</sup>，只記「1.23」和「-4」。<br>
+        例：0.12 存成 FP8 是 <code>0 0011 111</code>，意思是 1.875 × 2<sup>-4</sup> ＝ 0.117，誤差 2%。<br>
+        <span class="muted">本步驟詳細說明</span>
+      </div>
+      <div>
+        <b style="color:var(--c-act)">② 量化：每個數字只存整數，一組共用一把尺</b><br>
+        GGUF Q4_K_M、INT8 用這種。整數 × 尺，就變回小數。<br>
+        例：尺是「每格 0.0052」，0.12 存成整數 23，讀出來 23 × 0.0052 ＝ 0.1195。<br>
+        <span class="muted">第 5 步詳細說明</span>
+      </div>
+    </div>
+    <p style="margin:10px 0 0">所以「用整數存小數」並不奇怪：<b>整數記的是「第幾格」，小數的部分在那把尺裡，整組只存一次</b>。就像地圖上每條路只記格數，比例尺只印一次。</p>
+  </div>
+  <div class="box">
+    <b>先複習科學記號</b>：0.000123 寫成 1.23 × 10<sup>-4</sup>，只要記兩件事：有效數字 <code>1.23</code>，和小數點往左移 <code>4</code> 位。<br>
+    浮點數（FP，floating point，意思是小數點會「浮動」）在二進位裡做一樣的事，把 bit 分成三段：
+    <div class="bits" style="margin:10px 0"><span class="b s">符號：正或負</span><span class="b e">指數：小數點移幾位</span><span class="b m">尾數：有效數字</span></div>
+    值 ＝ 正或負 × 1.尾數 × 2<sup>指數</sup>
+  </div>
+  <p>總 bit 數固定，<b>指數和尾數搶位子</b>：指數格多，能表示很大和很小的數（範圍廣）；尾數格多，每個數記得更準（刻度細）。</p>
+  <table>
+    <tr><th>格式</th><th class="num">bit 數</th><th>符號／指數／尾數</th><th class="num">最大約</th><th class="num">有效位數</th><th>白話</th></tr>
+    <tr><td>FP32</td><td class="num">32</td><td>1／8／23</td><td class="num">3.4 × 10<sup>38</sup></td><td class="num">約 7 位</td><td>傳統標準，準但佔空間</td></tr>
+    <tr><td><b>BF16</b></td><td class="num">16</td><td>1／<b>8</b>／7</td><td class="num">3.4 × 10<sup>38</sup></td><td class="num">約 2～3 位</td><td>指數跟 FP32 一樣多：<b>範圍一樣寬</b>，只是比較粗</td></tr>
+    <tr><td>FP16</td><td class="num">16</td><td>1／5／<b>10</b></td><td class="num">65504</td><td class="num">約 3 位</td><td>比 BF16 準一點，但超過 65504 就爆掉</td></tr>
+    <tr><td>FP8（E4M3）</td><td class="num">8</td><td>1／4／3</td><td class="num">448</td><td class="num">約 1 位</td><td>再小一半，要 RTX 40、H100 以後才算得快</td></tr>
+    <tr><td>FP4（E2M1）</td><td class="num">4</td><td>1／2／1</td><td class="num">6</td><td class="num">—</td><td>只能表示 0、0.5、1、1.5、2、3、4、6，一定要搭配下一步的「尺」</td></tr>
+  </table>
+  <p><b>動手試</b>：輸入一個數字，看它存進每種格式、再讀出來變成多少。點表格任一列，看那個格式實際存了哪些 bit。</p>
+  <div class="box">
+    <div class="ctl"><span>輸入數字</span><input id="fInput" type="number" step="any" value="0.12" class="numin"><div class="seg" id="fPreset"></div></div>
+    <table id="fTable"></table>
+    <div class="bits" id="fBits"></div>
+    <div id="fHow" class="explain"></div>
+  </div>
+  <p class="muted">試試 70000：FP16 最大只到 65504，直接變成「無限大」。再試 0.00000001：FP16 太小記不住變成 0，BF16 還記得。訓練時梯度常常很大或很小，所以訓練偏好 BF16。</p>
+
+  <h4>那到底用哪個？看你要做什麼</h4>
+  <table>
+    <tr><th>要做的事</th><th>現在的主流</th><th>為什麼</th></tr>
+    <tr><td>訓練、微調</td><td><b>BF16</b>（混合精度）</td><td>範圍跟 FP32 一樣寬，梯度很大或很小都不會壞掉。PyTorch 另外保留一份 FP32 的主權重，讓很小的更新不會被捨掉（第 8 步優化器那 4 byte）。RTX 20、T4 沒有 BF16，才退回 FP16，並自動做 loss scaling 防止梯度變 0</td></tr>
+    <tr><td>發佈模型</td><td><b>BF16</b></td><td>Hugging Face 上的原檔幾乎都是 BF16，看 <code>config.json</code> 的 <code>torch_dtype</code></td></tr>
+    <tr><td>伺服器推理</td><td><b>FP8</b></td><td>檔案小一半、品質幾乎一樣，RTX 40、H100 以後有硬體加速</td></tr>
+    <tr><td>本機推理</td><td><b>GGUF Q4_K_M</b></td><td>下一步的量化，壓到約 4.85 bit，任何顯卡都能跑</td></tr>
+    <tr><td>超大模型預訓練</td><td>FP8</td><td>DeepSeek-V3 這類前沿模型已經用 FP8 訓練，需要 H100 等級，新手用不到</td></tr>
+  </table>
+  <p><b>一句話記：訓練用 BF16，伺服器推理用 FP8，本機推理用 Q4_K_M。</b>FP16 和 BF16 一樣大，推理時差別很小，訓練時選 BF16。</p>
+  <details>
+    <summary>想知道更多：FP8 為什麼有 E4M3、E5M2 兩種？TF32 是什麼？</summary>
+    <div>
+      <ul>
+        <li><b>E4M3</b>（4 bit 指數、3 bit 尾數）：準一點、範圍小（最大 448），存權重和中間結果。<b>E5M2</b>：範圍大（最大 57344）、粗一點，訓練時存梯度。</li>
+        <li><b>FP4</b> 只有 8 種大小，單獨用一定不夠，所以會讓一小組數字共用一把尺：<b>MXFP4</b> 每 32 個共用一把，<b>NVFP4</b> 每 16 個共用一把。OpenAI 的 gpt-oss 就是用 MXFP4 發佈的。這正是下一步「量化」的想法。</li>
+        <li><b>TF32</b>：Ampere 起顯卡內部用的格式，有 FP32 的範圍、FP16 的精度。PyTorch 做 FP32 矩陣乘法時會自動用，不用管它。</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<!-- ===================== 5 ===================== -->
+<section class="step" id="s5">
+  <h3><span class="n">5</span>量化：把模型壓小</h3>
   <div class="one">量化就是「每個數字少記幾位」：本來每個參數用 16 bit，改用 4 bit 記，檔案變四分之一，模型只變笨一點點。</div>
-  <p>怎麼用 4 bit 記一個小數？做法是<b>一組數字共用一把尺</b>：</p>
+  <p>上一步的浮點數，<b>每個數字都自帶一個指數</b>。量化換個省法：<b>每個參數只存整數，小數的部分（一把尺）整組只存一次</b>。所以「8 bit 只能存整數」沒錯：整數 × 尺，就變回小數。</p>
+  <p>像看地圖：路在圖上量到 3 格，旁邊的比例尺寫「1 格 ＝ 2 公里」，所以是 3 × 2 ＝ 6 公里。地圖上每條路只記格數，比例尺只印一次，而那個比例尺本身用 FP16 存。</p>
+  <p>步驟是這樣：</p>
   <ol>
     <li>拿一小組參數（實際上是 32 個左右，這裡用 8 個示範），找出絕對值最大的那個。</li>
     <li>以它為最大刻度，把範圍切成幾格。4 bit 能表示 15 格（-7 到 7）。</li>
@@ -299,15 +387,32 @@
     <tr><td><b><code>GGUF</code></b></td><td>—</td><td>不是精度，是「檔案格式」，Ollama、LM Studio 用的；裡面再分 Q8、Q4…</td></tr>
   </table>
   <p><b>經驗法則：寧可換小一號的模型用 Q4_K_M，也不要把大模型壓到 Q2。</b></p>
+  <h4>Q4_K_M 的 K 和 M 是什麼</h4>
+  <p>拆開來：<code>Q4</code> 是大部分參數用 4 bit；<code>K</code> 是用哪一代的分組方法；<code>M</code> 是重要的地方多給幾 bit。</p>
+  <table>
+    <tr><th>世代</th><th>名字長這樣</th><th>怎麼分組</th><th class="num">每個參數平均</th></tr>
+    <tr><td>第一代</td><td><code>Q4_0</code>、<code>Q4_1</code>、<code>Q8_0</code></td><td>每 32 個一組，配一把 FP16 尺（<code>_1</code> 再多存一個「起點」）</td><td class="num">Q4_0：4 + 16 ÷ 32 ＝ 4.5 bit</td></tr>
+    <tr><td>第二代 <b>K</b></td><td><code>Q4_K</code>、<code>Q5_K</code>、<code>Q6_K</code>…</td><td>兩層尺，見下圖</td><td class="num">Q4_K：約 4.5 bit</td></tr>
+  </table>
+  <div class="sblock">
+    <div class="sbig">一大組 256 個參數，配 <b>1 把大尺</b>（FP16，16 bit）</div>
+    <div class="subs">
+      <div>32 個 4-bit 整數<small>＋小尺、起點各 6 bit</small></div><div>32 個<small>＋小尺</small></div><div>32 個<small>＋小尺</small></div><div>32 個<small>＋小尺</small></div>
+      <div>32 個<small>＋小尺</small></div><div>32 個<small>＋小尺</small></div><div>32 個<small>＋小尺</small></div><div>32 個<small>＋小尺</small></div>
+    </div>
+    <div class="muted" style="margin-top:6px">還原：整數 × 小尺 × 大尺，再減掉起點</div>
+  </div>
+  <p><b>K 好在哪</b>：小尺只用 6 bit 存，比 FP16 便宜很多，所以每 32 個都能配一把自己的尺、再加一個起點，尺對得更準。平均一樣約 4.5 bit，誤差卻比第一代小。</p>
+  <p><b>S、M、L 是什麼</b>：一個模型有幾百個矩陣，不是每個都一樣怕誤差。<code>_S</code>（small）幾乎全部用 Q4_K；<code>_M</code>（medium）把最怕誤差的兩種矩陣（attention 的 V、前饋層的輸出矩陣）挑一半改用 6 bit 的 Q6_K。所以 Q4_K_M 平均約 4.85 bit，比 S 大一點、也聰明一點。Q3_K 還有 <code>_L</code>（large），更多矩陣用高 bit。</p>
+  <p class="muted">為什麼叫 K？這是 llama.cpp 在 2023 年推出的第二代方法，作者把它命名為 k-quants，用來跟第一代的 <code>_0</code>、<code>_1</code> 區分。K 就是個名字，記「K ＝ 新一代兩層尺的分組法」就夠了。</p>
   <details>
-    <summary>想知道更多：名字裡的 K、M 是什麼？為什麼是 4.85 不是 4？</summary>
+    <summary>想知道更多：AWQ、GPTQ、NF4、IQ 又是什麼？量化後還能訓練嗎？</summary>
     <div>
       <ul>
-        <li><b>Q4</b>：大部分參數用 4 bit。</li>
-        <li><b>K</b>：分組的方法（k-quant），組裡再分小組，每小組有自己的尺，誤差更小。</li>
-        <li><b>S／M／L</b>：小、中、大。越大，越多重要的層保留 6 bit。</li>
-        <li><b>為什麼平均 4.85 bit</b>：每組的「尺」（每格多寬）本身也要佔空間，再加上 M 讓部分重要的層用 6 bit，平均起來就比 4 多一點。</li>
-        <li><b>AWQ、GPTQ</b>：GPU 推理引擎（vLLM）用的 4-bit 格式。<b>NF4／bnb-4bit</b>：QLoRA 微調用的 4-bit。<b>MLX</b>：Mac 專用。</li>
+        <li><b>AWQ、GPTQ</b>：GPU 推理引擎（vLLM）用的 4-bit 格式，會先用一小批資料找出哪些參數重要，再決定怎麼壓。</li>
+        <li><b>NF4／bnb-4bit</b>：QLoRA 微調用的 4-bit。16 個格子不是平均切，而是照常態分布排，因為模型參數大多集中在 0 附近。</li>
+        <li><b>IQ4_XS 等 i-quants</b>：llama.cpp 更新的第三代，同樣大小品質更好，但部分舊工具或 CPU 上比較慢。</li>
+        <li><b>MLX</b>：Mac 專用的格式。</li>
         <li><b>量化後的模型能訓練嗎？</b>一般不行。QLoRA 是例外：4-bit 的本體凍結不動，只訓練旁邊外掛的一小組參數（第 3 章 3.6）。</li>
       </ul>
     </div>
@@ -317,14 +422,14 @@
 <h2 class="part">第二部分　認識顯卡</h2>
 
 <!-- ===================== 5 ===================== -->
-<section class="step" id="s5">
-  <h3><span class="n">5</span>顯卡規格表只看四個數字</h3>
+<section class="step" id="s6">
+  <h3><span class="n">6</span>顯卡規格表只看四個數字</h3>
   <div class="one">顯存決定「跑不跑得動」，頻寬決定「聊天時字吐得多快」。CUDA Core 數量不用看。</div>
   <div class="gpu4">
     <div><b>顯存 VRAM</b><span class="what">顯卡自己的記憶體，像書桌大小</span><div class="decide">能不能跑 ★最重要</div></div>
     <div><b>頻寬</b><span class="what">每秒能從顯存搬多少資料</span><div class="decide">聊天快不快</div></div>
     <div><b>Tensor Core 算力</b><span class="what">專做矩陣乘法的電路</span><div class="decide">訓練快不快</div></div>
-    <div><b>架構世代</b><span class="what">RTX 20、30、40、50…</span><div class="decide">支援哪些精度</div></div>
+    <div><b>架構世代</b><span class="what">RTX 20、30、40、50…</span><div class="decide">能直接算哪些格式</div></div>
   </div>
   <table>
     <tr><th>常見的卡</th><th class="num">顯存</th><th class="num">頻寬</th><th>適合</th></tr>
@@ -333,6 +438,24 @@
     <tr><td>RTX 4090</td><td class="num">24 GB</td><td class="num">1008 GB/s</td><td>32B 聊天、8B LoRA</td></tr>
     <tr><td>Colab 免費 T4</td><td class="num">16 GB</td><td class="num">320 GB/s</td><td>能跑，但不支援 BF16（見下方）</td></tr>
   </table>
+  <h4>架構世代：決定能「直接算」哪些格式</h4>
+  <p>NVIDIA 每一代都替 Tensor Core 加上新的格式，一代比一代能用更少 bit 來算：</p>
+  <table>
+    <tr><th>世代（年份）</th><th>代表卡</th><th>Tensor Core 能直接算</th><th>對你的意義</th></tr>
+    <tr><td>Turing（2018）</td><td>RTX 20、<b>Colab T4</b></td><td>FP16、INT8</td><td><b>沒有 BF16</b>：notebook 的 <code>bf16=True</code> 要改成 <code>fp16=True</code></td></tr>
+    <tr><td>Ampere（2020）</td><td>RTX 30、A100</td><td>＋ <b>BF16</b>、TF32</td><td>可以直接用 BF16 訓練，本課的最低舒適線</td></tr>
+    <tr><td>Ada Lovelace（2022）</td><td>RTX 40、L4</td><td>＋ <b>FP8</b></td><td>FP8 推理變快</td></tr>
+    <tr><td>Hopper（2022）</td><td>H100、H200</td><td>＋ FP8（訓練用）</td><td>資料中心卡，大模型用 FP8 訓練</td></tr>
+    <tr><td>Blackwell（2024～）</td><td>RTX 50、B200</td><td>＋ <b>FP4</b>（MXFP4、NVFP4）</td><td>FP4 推理變快</td></tr>
+  </table>
+  <div class="box">
+    <b>重要：「存」跟「算」是兩回事</b>
+    <ul style="margin:6px 0 0">
+      <li><b>只是存成小格式</b>（GGUF Q4_K_M、AWQ 這類量化）：計算前先還原成 16 bit 再算，<b>任何世代的卡都能跑</b>，好處是省顯存、搬得快。所以 T4 跑 Q4_K_M 完全沒問題。</li>
+      <li><b>直接用這個格式算</b>：才需要硬體支援。BF16 訓練要 Ampere 以上，FP8 要 Ada 以上，FP4 要 Blackwell。舊卡就算能載入 FP8 的檔案，也只是存起來省空間，不會變快。</li>
+    </ul>
+    <p class="muted" style="margin:6px 0 0">AMD 的 MI300 也支援 FP8；Mac 沒有 Tensor Core，用 GGUF 或 MLX。</p>
+  </div>
   <details>
     <summary>想知道更多：CUDA Core、Tensor Core、CUDA 到底差在哪</summary>
     <div>
@@ -340,7 +463,6 @@
         <li><b>CUDA Core</b>：通用的小計算單元，數量上萬，打遊戲靠它。LLM 幾乎只做矩陣乘法，主要不靠它，<b>這個數字不用看</b>。</li>
         <li><b>Tensor Core</b>：專門算矩陣乘法的硬體，規格表上的「AI TFLOPS」就是它。訓練、讀長文時才明顯。</li>
         <li><b>CUDA</b>：不是硬體，是 NVIDIA 的軟體平台。你只要確認<b>顯卡驅動夠新</b>：<code>nvidia-smi</code> 右上角的 CUDA Version 要 ≥ PyTorch 裝的版本。</li>
-        <li><b>世代與精度</b>：RTX 20 系列和 T4 不支援 BF16，notebook 裡的 <code>bf16=True</code> 要改成 FP16；RTX 40 以後才有 FP8；RTX 50 才有 FP4。</li>
         <li><b>Mac</b>：CPU 和 GPU 共用記憶體，64GB 的 Mac 能載入 24GB 顯卡放不下的模型，但 GPU 只能用到約 3/4，速度也比 4090 慢（頻寬約四分之一），而且不能跑本課的微調 notebook。</li>
       </ul>
     </div>
@@ -350,8 +472,8 @@
 <h2 class="part">第三部分　模型放進顯卡：顯存被誰吃掉</h2>
 
 <!-- ===================== 6 ===================== -->
-<section class="step" id="s6">
-  <h3><span class="n">6</span>聊天（推理）時，顯存放三樣東西</h3>
+<section class="step" id="s7">
+  <h3><span class="n">7</span>聊天（推理）時，顯存放三樣東西</h3>
   <div class="one">顯存 ＝ 模型本體 ＋ 對話的筆記（KV cache）＋ 一點雜項。對話越長，筆記越大。</div>
   <div class="grid2">
     <div>
@@ -385,8 +507,8 @@
 </section>
 
 <!-- ===================== 7 ===================== -->
-<section class="step" id="s7">
-  <h3><span class="n">7</span>訓練（微調）時，多了三樣大東西</h3>
+<section class="step" id="s8">
+  <h3><span class="n">8</span>訓練（微調）時，多了三樣大東西</h3>
   <div class="one">訓練不只要放模型，還要放「每個參數該怎麼改」的紀錄。全量微調每個參數要 16 byte，是聊天的 8 倍。</div>
   <div class="grid2">
     <div>
@@ -403,7 +525,7 @@
   <p><b>省顯存的兩招</b>：</p>
   <ul>
     <li><b>LoRA</b>：本體凍結不改，只在旁邊加一小組新參數（不到 1%）來訓練。梯度和優化器只要替這 1% 準備。</li>
-    <li><b>QLoRA</b>：LoRA 再加上把凍結的本體量化成 4 bit（第 4 步），本體也縮成四分之一。</li>
+    <li><b>QLoRA</b>：LoRA 再加上把凍結的本體量化成 4 bit（第 5 步），本體也縮成四分之一。</li>
   </ul>
   <p>Qwen3-8B、每筆 1024 token 實際算一次：</p>
   <div class="hbars" id="tBars"></div>
@@ -425,8 +547,8 @@
 <h2 class="part">第四部分　實際挑一個</h2>
 
 <!-- ===================== 8 ===================== -->
-<section class="step" id="s8">
-  <h3><span class="n">8</span>聊天速度：頻寬 ÷ 模型大小</h3>
+<section class="step" id="s9">
+  <h3><span class="n">9</span>聊天速度：頻寬 ÷ 模型大小</h3>
   <div class="one">每生一個字，顯卡都要把整個模型從顯存讀一遍。所以速度上限 ≈ 頻寬 ÷ 模型大小。</div>
   <p>像一個人每寫一個字，都得把整本書從頭翻一遍：書越薄、翻得越快，字就寫得越快。</p>
   <table>
@@ -440,8 +562,8 @@
 </section>
 
 <!-- ===================== 9 ===================== -->
-<section class="step" id="s9">
-  <h3><span class="n">9</span>怎麼挑模型：先刪，再比</h3>
+<section class="step" id="s10">
+  <h3><span class="n">10</span>怎麼挑模型：先刪，再比</h3>
   <div class="one">先用條件刪掉不能用的，再拿你自己的 20 個問題比。排行榜只能參考。</div>
   <div class="funnel">
     <div>① 刪：授權能不能商用？顯卡放不放得下？支援中文嗎？要不要看圖、呼叫工具？<small>放不放得下用計算機算</small></div>
@@ -489,7 +611,7 @@ const fmt = (x, d = 1) => x.toFixed(d);
 const NAME_A = [
   ["Qwen3", "<b>家族與世代</b>：阿里巴巴的 Qwen，第 3 代。數字越大越新，跨代通常進步很多。"],
   ["30B", "<b>總參數量</b>：300 億個參數。決定要多少顯存（第 2 步）。"],
-  ["A3B", "<b>啟用參數</b>：每個字只用到 30 億（MoE 模型才有這段）。決定速度（第 2、8 步）。"],
+  ["A3B", "<b>啟用參數</b>：每個字只用到 30 億（MoE 模型才有這段）。決定速度（第 2、9 步）。"],
   ["Instruct", "<b>練到哪一步</b>：對話版，會聽指令。要聊天、做 Agent 選這個（第 3 步）。"],
   ["2507", "<b>版本日期</b>：2025 年 7 月更新的版本。同名模型以新的為準。"],
   ["FP8", "<b>存檔格式</b>：每個參數用 8 bit 存，比原檔小一半（第 4 步）。沒寫通常就是 BF16 原檔。"],
@@ -498,7 +620,7 @@ const NAME_B = [
   ["qwen3", "<b>模型</b>：Qwen3 家族。Ollama 上的預設多半是對話版。"],
   [":", null],
   ["8b", "<b>大小</b>：80 億參數。"],
-  ["q4_K_M", "<b>量化等級</b>：4 bit 左右，最常用的甜蜜點（第 4 步）。不寫標籤時，Ollama 預設多半就是它。"],
+  ["q4_K_M", "<b>量化等級</b>：4 bit 左右，最常用的甜蜜點（第 5 步）。不寫標籤時，Ollama 預設多半就是它。"],
 ];
 function buildName(el, parts, sep) {
   el.innerHTML = "";
@@ -524,7 +646,152 @@ function buildName(el, parts, sep) {
 buildName($("nameA"), NAME_A, "-");
 buildName($("nameB"), NAME_B, "-");
 
-// ---------- 4. quantization demo ----------
+
+// ---------- 4. how numbers are stored ----------
+// Generic small-float codec: enumerate every non-negative bit pattern and pick the nearest.
+const F_FORMATS = [
+  { name: "FP32", bits: 32, e: 8, m: 23, kind: "fp32" },
+  { name: "BF16", bits: 16, e: 8, m: 7, kind: "ieee" },
+  { name: "FP16", bits: 16, e: 5, m: 10, kind: "ieee" },
+  { name: "FP8（E4M3）", bits: 8, e: 4, m: 3, kind: "fn" },
+  { name: "FP4（E2M1）", bits: 4, e: 2, m: 1, kind: "all" },
+  { name: "INT8＋尺", bits: 8, kind: "int" },
+];
+const INT8_STEP = 0.66 / 127;  // same group as the quantization demo in step 5
+
+function fieldsOf(f, p) {
+  return {
+    s: Math.floor(p / 2 ** (f.e + f.m)) % 2,
+    E: Math.floor(p / 2 ** f.m) % 2 ** f.e,
+    M: p % 2 ** f.m,
+    bias: 2 ** (f.e - 1) - 1,
+  };
+}
+function decodeSmall(f, p) {
+  const { s, E, M, bias } = fieldsOf(f, p);
+  const maxE = 2 ** f.e - 1;
+  if (f.kind === "ieee" && E === maxE) return null;                     // inf / NaN
+  if (f.kind === "fn" && E === maxE && M === 2 ** f.m - 1) return null;  // E4M3 NaN only
+  const mag = E === 0 ? (M / 2 ** f.m) * 2 ** (1 - bias) : (1 + M / 2 ** f.m) * 2 ** (E - bias);
+  return s ? -mag : mag;
+}
+const valueTables = new Map();
+function positiveValues(f) {
+  if (!valueTables.has(f.name)) {
+    const vals = [];
+    for (let p = 0; p < 2 ** (f.e + f.m); p++) {
+      const v = decodeSmall(f, p);
+      if (v === null) break;  // patterns ascend in value until the reserved ones
+      vals.push(v);
+    }
+    valueTables.set(f.name, vals);
+  }
+  return valueTables.get(f.name);
+}
+function encode(f, x) {
+  const neg = x < 0;
+  const a = Math.abs(x);
+  if (f.kind === "fp32") {
+    const dv = new DataView(new ArrayBuffer(4));
+    dv.setFloat32(0, x);
+    return { p: dv.getUint32(0), v: dv.getFloat32(0), flag: isFinite(dv.getFloat32(0)) ? null : "inf" };
+  }
+  if (f.kind === "int") {
+    let q = Math.round(x / INT8_STEP);
+    const flag = Math.abs(q) > 127 ? "clip" : null;
+    q = Math.max(-127, Math.min(127, q));
+    return { p: q & 0xff, q, v: q * INT8_STEP, flag };
+  }
+  const vals = positiveValues(f);
+  const signBit = neg ? 2 ** (f.e + f.m) : 0;
+  const max = vals[vals.length - 1];
+  if (a > max) {
+    const ulp = max - vals[vals.length - 2];
+    if (f.kind === "ieee" && a >= max + ulp / 2) {
+      return { p: signBit + (2 ** f.e - 1) * 2 ** f.m, v: neg ? -Infinity : Infinity, flag: "inf" };
+    }
+    return { p: signBit + vals.length - 1, v: neg ? -max : max, flag: f.kind === "ieee" ? null : "sat" };
+  }
+  let lo = 0, hi = vals.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (vals[mid] <= a) lo = mid; else hi = mid; }
+  const dLo = a - vals[lo], dHi = vals[hi] - a;
+  const idx = dLo < dHi || (dLo === dHi && lo % 2 === 0) ? lo : hi;
+  return { p: signBit + idx, v: neg ? -vals[idx] : vals[idx], flag: null };
+}
+function showNum(v) {
+  if (!isFinite(v)) return v > 0 ? "∞" : "−∞";
+  if (v === 0) return "0";
+  const a = Math.abs(v);
+  if (a < 1e-4 || a >= 1e7) return v.toExponential(4);
+  return String(parseFloat(v.toPrecision(9)));
+}
+const fState = { pick: 3 };
+function renderFloat() {
+  const x = parseFloat($("fInput").value);
+  if (!isFinite(x)) return;
+  const results = F_FORMATS.map((f) => encode(f, x));
+  let t = '<tr><th>格式</th><th class="num">bit 數</th><th class="num">存進去再讀出來</th><th class="num">誤差</th></tr>';
+  results.forEach((r, i) => {
+    const f = F_FORMATS[i];
+    let note = "";
+    if (r.flag === "inf") note = "（太大，溢位）";
+    else if (r.flag === "sat" || r.flag === "clip") note = "（超過上限，被截斷）";
+    else if (r.v === 0 && x !== 0) note = "（太小，變成 0）";
+    const err = x === 0 ? 0 : Math.abs(r.v - x) / Math.abs(x) * 100;
+    const errTxt = !isFinite(err) ? "—" : err === 0 ? "0%" : err < 0.001 ? "< 0.001%" : `${parseFloat(err.toPrecision(2))}%`;
+    t += `<tr class="pick${i === fState.pick ? " on" : ""}" data-i="${i}"><td>${f.name}</td><td class="num">${f.bits}</td><td class="num">${showNum(r.v)}${note}</td><td class="num">${errTxt}</td></tr>`;
+  });
+  $("fTable").innerHTML = t;
+  $("fTable").querySelectorAll("tr.pick").forEach((tr) => tr.addEventListener("click", () => {
+    fState.pick = Number(tr.dataset.i); renderFloat();
+  }));
+
+  const f = F_FORMATS[fState.pick];
+  const r = results[fState.pick];
+  const bitStr = r.p.toString(2).padStart(f.bits, "0");
+  if (f.kind === "int") {
+    $("fBits").innerHTML = [...bitStr].map((b) => `<span class="b i bit">${b}</span>`).join("");
+    $("fHow").innerHTML =
+      `<b>INT8＋尺</b>：8 個 bit 存的是整數 <b>${r.q}</b>（負數用「二補數」表示）。小數的部分靠這組共用的尺：每格寬 ${INT8_STEP.toFixed(4)}（第 5 步那組最大 0.66 切 127 格）。<br>` +
+      `讀出來：${r.q} × ${INT8_STEP.toFixed(4)} ＝ ${showNum(r.v)}` +
+      (r.flag ? "。超過 0.66 的數超出這把尺，只能截在第 127 格，所以每組要用自己的最大值定尺。" : "。");
+    return;
+  }
+  const { s, E, M, bias } = fieldsOf(f, r.p);
+  const sb = bitStr.slice(0, 1), eb = bitStr.slice(1, 1 + f.e), mb = bitStr.slice(1 + f.e);
+  $("fBits").innerHTML =
+    `<span class="b s bit">${sb}</span>` +
+    [...eb].map((b) => `<span class="b e bit">${b}</span>`).join("") +
+    [...mb].map((b) => `<span class="b m bit">${b}</span>`).join("") +
+    `<span class="muted" style="align-self:center;margin-left:8px;font-family:inherit">灰＝符號　橘＝指數 ${f.e} bit　藍＝尾數 ${f.m} bit</span>`;
+  const sign = s ? "−" : "＋";
+  let how;
+  if (r.flag === "inf") {
+    how = `指數全部是 1，在 ${f.name} 裡代表「無限大」：原本的數超過它能表示的最大值，存不下。`;
+  } else if (E === 0) {
+    how = `指數全部是 0，是「特別小的數」的寫法：值 ＝ ${sign} 0.${mb}（二進位）× 2<sup>${1 - bias}</sup> ＝ <b>${showNum(r.v)}</b>` +
+      (r.v === 0 && x !== 0 ? `。原本的數比 ${f.name} 能記的最小值還小，只能記成 0。` : "");
+  } else {
+    const frac = 1 + M / 2 ** f.m;
+    const sh = E - bias;
+    how = `指數欄存 ${E}，減掉固定的偏移 ${bias} 得到 <b>${sh}</b>，表示 × 2<sup>${sh}</sup>（二進位的小數點${sh < 0 ? `往左移 ${-sh} 位` : sh > 0 ? `往右移 ${sh} 位` : "不移"}）；尾數欄存有效數字 1.${mb}（二進位）＝ ${showNum(frac)}。<br>` +
+      `值 ＝ ${sign} ${showNum(frac)} × 2<sup>${E - bias}</sup> ＝ <b>${showNum(r.v)}</b>` +
+      (r.flag === "sat" ? `（已經是 ${f.name} 的最大值）` : "") +
+      `。尾數只有 ${f.m} 個 bit，記不下的部分就四捨五入掉，這就是誤差的來源。`;
+  }
+  $("fHow").innerHTML = how;
+}
+const F_PRESETS = [0.12, -0.53, 3.14159, 0.00000001, 500, 70000];
+F_PRESETS.forEach((v) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = String(v);
+  b.addEventListener("click", () => { $("fInput").value = v; renderFloat(); });
+  $("fPreset").appendChild(b);
+});
+$("fInput").addEventListener("input", renderFloat);
+renderFloat();
+
+// ---------- 5. quantization demo ----------
 const Q_WEIGHTS = [0.12, -0.53, 0.31, 0.04, -0.22, 0.47, -0.08, 0.66];
 const Q_BITS = [8, 4, 3, 2];
 function quantize(bits) {
@@ -584,7 +851,7 @@ function renderQuant(bitIdx) {
 segment($("qBits"), Q_BITS.map((b) => ({ label: `${b} bit` })), 1, renderQuant);
 renderQuant(1);
 
-// ---------- 6. inference memory ----------
+// ---------- 7. inference memory ----------
 // Qwen3-8B: 8.19B params, 36 layers, 8 KV heads, head_dim 128, KV stored in 16-bit
 const GiB = 1024 ** 3;
 const PARAMS = 8.19e9;
@@ -647,7 +914,7 @@ segment($("iCtx"), I_CTX, iState.ctx, (i) => { iState.ctx = i; renderInfer(); })
 segment($("iGpu"), I_GPU, iState.gpu, (i) => { iState.gpu = i; renderInfer(); });
 renderInfer();
 
-// ---------- 7. training comparison (Qwen3-8B, seq 1024, batch 1, r=16, checkpointing) ----------
+// ---------- 8. training comparison (Qwen3-8B, seq 1024, batch 1, r=16, checkpointing) ----------
 const T_ROWS = [
   { name: "全量微調", parts: [15.3, 15.3, 91.5, 2.4, 1.0], fit: "要 2 張 80GB 的 H100" },
   { name: "LoRA", parts: [15.3, 0.1, 0.6, 2.4, 1.0], fit: "24GB（RTX 4090）" },
