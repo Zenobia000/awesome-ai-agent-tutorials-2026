@@ -33,7 +33,8 @@
 | `runs/` | 01～03 跑出來的結果（04、05 會讀）；重跑 notebook 會覆寫 |
 | `images/` | notebook 與 `00_concepts.md` 用的圖解 |
 
-**驗證環境**（2026-11-19）：主環境（02、03、05）Python 3.12.13、langfuse 5.2.0、opentelemetry-sdk 1.45.2、openai 3.55.1、pydantic 2.14.3、pandas 3.1.1、pytest 9.2.0；相容環境 `.venv-compat`（01、04）opik 2.2.150、openai 2.54.0、litellm 1.105.7、pydantic 2.12.5、pandas 3.1.1；Ollama `qwen2.5:3b`、`bge-m3`。
+**驗證環境**（2026-11-19）：02、03、05Python 3.12.13、langfuse 5.2.0、opentelemetry-sdk 1.45.2、openai 3.55.1、pydantic 2.14.3、pandas 3.1.1、pytest 9.2.0；Ollama `qwen2.5:3b`、`bge-m3`。notebook 內保存的輸出是當時 01、04 在舊相容環境（opik 2.2.150、openai 2.54.0、litellm 1.105.7）跑的結果。
+2026-12-04 改成單一環境後，01、04 在 opik 2.4.5、litellm 1.110.1、openai 3.55.1、pydantic 2.14.3 上重跑通過（本機模式、Ollama 0.40.16）：Hallucination 一樣把 10 筆全判為有幻覺；04 的 3B 評審一致率在 50%～67% 之間浮動，屬於 judge 雜訊。
 
 ## 準備
 
