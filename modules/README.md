@@ -6,7 +6,7 @@
 
 1. **原理寫在文件，notebook 用工具做事。** 學 Python 是學工具整合，不是從底層重造輪子。每個模組的 `00_concepts.md` 用白話和圖講清楚「為什麼需要、核心原理、關鍵名詞、常見坑」。
 2. **用套件時「點一下」原理。** 印出套件內部的中間結果（tokenizer 切出的 token、retriever 的分數、agent 的 messages 清單），讓原理看得見，而不是自己重寫一遍。
-3. **一個例外：自己寫一個 ReAct agent。** 模組 5 前兩本手寫 agent 迴圈，這是理解所有 agent 框架的基本功；之後才換 LangGraph、deepagents、OpenAI／Claude Agent SDK、CrewAI。
+3. **一個例外：自己寫一個 ReAct agent。** 模組 5 前兩本手寫 agent 迴圈，這是理解所有 agent 框架的基本功；之後才換 LangGraph、deepagents、OpenAI／Claude Agent SDK。
 4. **一本 notebook 只講一件事。** 20～40 個 cell，跑完不超過 15 分鐘，每一步都印出結果。
 5. **先看它壞掉。** 先跑出錯的版本（沒有檢索的幻覺、沒有審批的寫入），再修。
 6. **雲端優先、本地墊底。** `.env` 填了 `CLOUD_API_KEY` 就走雲端（模型大、不吃顯卡）；沒填或雲端斷線就退回本機 Ollama，不花錢也能跑完全部 notebook。
@@ -34,24 +34,12 @@ uv run jupyter lab
 
 整門課一次裝好：`uv sync --group m1 --group m2 --group m3 --group m4 --group m5 --group m6 --group m7 --group m8`（含 torch 約 6GB）。幾本 notebook 跨群組：M4-04、M5-03 會用到 m3 的 Chroma 與 BM25。
 
-### 兩個環境：主環境與相容環境
+### 套件版本的一個例外
 
-2026 年 11 月，CrewAI 與 Opik 的最新版仍要求 `openai<3`（CrewAI 另要求 `mcp<2`），其他套件都已升到 openai 3.x、MCP SDK 2.x、huggingface_hub 2.x。為了讓其餘教材都用最新版，這兩個套件放在獨立的 `compat` 群組，裝在另一個資料夾：
-
-```bash
-UV_PROJECT_ENVIRONMENT=.venv-compat uv sync --group compat --group dev
-UV_PROJECT_ENVIRONMENT=.venv-compat uv run --no-sync jupyter lab
-```
-
-只有 M5-09（CrewAI）、M8-01、M8-04（Opik）用相容環境，其他 notebook 都用主環境。
-
-| 套件 | 主環境 | 相容環境 |
-|---|---|---|
-| openai | 3.55 | 2.54 |
-| mcp | 2.3 | 1.30 |
-| huggingface_hub | 2.4 | 1.33 |
-| litellm | 1.110 | 1.105 |
-| crewai、opik | — | 1.15.42、2.2.150（最新） |
+全課只有一個環境。唯一的特例寫在 `pyproject.toml` 的 `[tool.uv] override-dependencies`：
+Opik（M8-01、04）宣告 `litellm<1.106`，但 litellm 1.81～1.105 都要求 `openai<3`，照它的宣告會把 M1 的 litellm 拉回 1.80
+（價目表沒有 `gpt-5.4-nano`）。實測 Opik 在 litellm 1.110 上指標、評估、打點都正常（2026-12-04），所以強制用 1.110。
+Opik 放寬上限後就刪掉這行。
 
 Ollama 安裝與設定見 [infra/services/ollama.md](../infra/services/ollama.md)；沒有 GPU 可租雲端算力，見 [infra/cloud-gpu.md](../infra/cloud-gpu.md)。其他服務（Chroma、Neo4j、Langfuse、Opik）見 [infra/README.md](../infra/README.md)。
 
@@ -67,7 +55,7 @@ Ollama 安裝與設定見 [infra/services/ollama.md](../infra/services/ollama.md
 | **M2 提示詞與結構化輸出** | 00 原理 · 01 好 prompt 與壞 prompt · 02 CoT 與 chaining · 03 結構化輸出（Pydantic） · 04 prompt injection 攻防 · 05 Lab 2 Text2SQL · 06 用標註資料評估 prompt |
 | **M3 RAG** | 00 原理（含 PDF 解析、MinerU、多模態 RAG、RAG-Anything 導讀） · 01 embedding · 02 第一個 RAG（Chroma） · 03 分塊策略 · 04 BM25＋向量＋RRF · 05 重排序與查詢改寫 · 06 Lab 3 評估 · 07 LlamaIndex · 08 PDF 解析（選讀） |
 | **M4 GraphRAG** | 00 原理 · 01 LLM 抽三元組 · 02 networkx 多跳查詢 · 03 Neo4j 與 Cypher · 04 圖檢索 vs 向量檢索 |
-| **M5 Agent** | 00 原理：agent、狀態圖、harness · 01 **手寫 ReAct** · 02 **手寫 function calling 迴圈** · 03 RAG 當工具 · 04 Lab 5-A 狀態與 checkpoint（LangGraph） · 05 Lab 5-B 人工審批 · 06 Lab 5-C harness（deepagents） · 07 OpenAI Agents SDK · 08 Claude Agent SDK · 09 CrewAI：多 agent 何時值得 · 10 框架地圖 |
+| **M5 Agent** | 00 原理：agent、狀態圖、harness · 01 **手寫 ReAct** · 02 **手寫 function calling 迴圈** · 03 RAG 當工具 · 04 Lab 5-A 狀態與 checkpoint（LangGraph） · 05 Lab 5-B 人工審批 · 06 Lab 5-C harness（deepagents） · 07 OpenAI Agents SDK · 08 Claude Agent SDK · 09 多 agent 何時值得：同一任務的四種拆法 · 10 框架地圖 |
 | **M6 LoRA** | 00 原理 · 01 PEFT 微調 Qwen2.5-0.5B · 02 合併權重、匯出給 Ollama · 03 什麼時候不該微調（選讀） |
 | **M7 MCP** | 00 原理：MCP 是什麼 · 01 官方 SDK client 接本地模型 · 02 Lab 7 Excel 分析 agent · 03 掛到 Claude Code／Cursor、安全邊界 |
 | **M8 評估與求職** | 00 原理：評估、trace、可觀測性 · 01 LLM 當評審 · 02 回歸評估 · 03 Langfuse · 04 Opik · 05 履歷與模擬面試 |
@@ -87,11 +75,10 @@ Ollama 安裝與設定見 [infra/services/ollama.md](../infra/services/ollama.md
 | LlamaIndex | M3-04、07 | 否 |
 | MinerU（PDF 版面解析） | M3-00、08 導讀 | — |
 | RAG-Anything | M3-00 導讀 | — |
-| LangGraph | M5-04、05 | 否 |
+| LangGraph | M5-04、05、09 | 否 |
 | deepagents | M5-06 | 否 |
 | OpenAI Agents SDK | M5-07 | 否（接 Ollama） |
 | Claude Agent SDK | M5-08 | 是（沒有就跳過） |
-| CrewAI | M5-09 | 否（接 Ollama） |
 | MCP Python SDK | M7 | 否 |
 | Langfuse、Opik | M8-03、04 | 否（沒有金鑰就只在本機記錄，不上傳） |
 
@@ -104,7 +91,7 @@ Ollama 安裝與設定見 [infra/services/ollama.md](../infra/services/ollama.md
 | 八種 PEFT 方法逐一實作（One-Piece PEFT_Labs） | 只留 LoRA；其他放選型表 |
 | olmocr GPU 管線、MinerU 批次部署、Qdrant 叢集（multimodal-RAG 03～05） | MinerU 只介紹用法與輸出，不在課堂上部署 |
 | Assistants API、Swarm（cookbooks 720、960） | 官方已淘汰 |
-| CrewAI manager 模式、依角色硬拆 | 只在 M5-09 當對照組實測，主線教「平行獨立任務＋審查者」這種值得拆的情況 |
+| CrewAI（角色分工式多 agent 框架） | 只在框架對照表介紹；M5-09 用 LangGraph 實測「依角色拆」當對照組，主線教「流程已知寫成 workflow、開放式問題用 agent，按 context／平行／審查拆」 |
 | Streamlit、Gradio 介面 | 介面不是重點，notebook 直接印輸出 |
 | Pinecone、多家向量庫比較 | Chroma 一家講清楚即可，其他放選型表 |
 
