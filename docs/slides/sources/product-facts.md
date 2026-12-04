@@ -80,7 +80,8 @@
 
 | 數字 | 條件 | 來源 |
 |---|---|---|
-| 同一個「查 502 根因」任務：A 單一 agent 1,356 tokens、2 次請求；B 依角色硬拆（4 agent）13,212 tokens、28 次請求；C 平行查證＋審查（4 agent）14,116 tokens、28 次請求 | CrewAI、本機 `qwen2.5:3b`、跑一次；三版都找對根因 | `modules/module-05-agent-harness/09_crewai_multiagent.ipynb` Step 4–7 |
-| B 約單一 agent 的 9.7 倍 tokens、C 約 10.4 倍 | 同上 | 同上 Step 7 |
+| 同一個「查 502 根因」任務：A 單一 agent 1,427 tokens、2 次請求；B 依角色拆（4 agent）2,741 tokens、7 次請求；C 平行查證＋審查（4 agent）3,802 tokens、7 次請求；D 固定 workflow 429 tokens、1 次請求 | LangGraph、本機 `qwen2.5:3b`、溫度 0、跑一次；認定的根因 A／B 為 order-api、C 為 payment-api（皆錯），D 為 order-db-proxy（對） | `modules/module-05-agent-harness/09_multiagent_cost.ipynb` Step 4–8 |
+| B 約單一 agent 的 1.9 倍 tokens、C 約 2.7 倍、D 約 0.3 倍 | 同上 | 同上 Step 8 |
+| 舊版用 CrewAI 做 A／B／C：B 約 9.7 倍、C 約 10.4 倍、各 28 次請求（舊評分只檢查關鍵字，已淘汰） | CrewAI 1.15、本機 `qwen2.5:3b`、2026-11 | 舊版 `09_crewai_multiagent.ipynb`（已移除）；只能用來說明「框架本身會放大倍數」 |
 
 和「多 agent 的 token 代價」那頁的「約 15 倍」不同：那是 Anthropic 多智能體研究系統（2025-06）的數字，這是本課小任務的單次實測，兩者都可以引用，但不能混成同一個數字。

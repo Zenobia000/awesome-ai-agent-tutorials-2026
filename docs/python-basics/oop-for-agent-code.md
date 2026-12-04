@@ -71,7 +71,7 @@ print(b.add())      # 101    兩個物件各記各的
 `a.add()` 等同 `Counter.add(a)`，所以定義時第一個參數是 `self`，呼叫時不用自己傳。
 
 **讀程式碼的技巧**：先看 `__init__`，它列出這個物件手上有哪些東西。
-例如 [`Runtime.__init__`](../../projects/incident-autonomous-agent/oncall_agent/runtime.py#L22)。
+例如 [`Runtime.__init__`](../../projects/incident-autonomous-agent/oncall_agent/runtime.py#L27)。
 
 ---
 
@@ -85,7 +85,7 @@ print(b.add())      # 101    兩個物件各記各的
 
 | 寫法 | 效果 | 課程例子 |
 |---|---|---|
-| `_name` | 約定「別從外面碰」，不強制 | [`_client`](../../course_utils/llm.py#L50)、[`_mcp`](../../projects/incident-autonomous-agent/oncall_agent/tools.py#L23) |
+| `_name` | 約定「別從外面碰」，不強制 | [`_client`](../../course_utils/llm.py#L50)、[`_open_checkpointer`](../../projects/incident-autonomous-agent/oncall_agent/runtime.py#L43) |
 | `@property` | 方法偽裝成屬性；沒寫 setter 就唯讀 | `BudgetTracker.spent`（Lab 1-08） |
 | `@dataclass(frozen=True)` | 建立後不能改欄位 | [`Endpoint`](../../course_utils/llm.py#L23) |
 
@@ -154,21 +154,22 @@ class ConflictError(ValueError):     # 一種特殊的 ValueError
     pass
 ```
 
-[API 層](../../projects/incident-autonomous-agent/oncall_agent/api.py#L39)靠這個名字認出它，回傳 HTTP 409。
+[API 層](../../projects/incident-autonomous-agent/oncall_agent/api.py#L38)靠這個名字認出它，回傳 HTTP 409。
 
 ### 組合
 
 ```python
 class ReadTools:
-    def __init__(self, operations, runbooks):
-        self.operations = operations     # 零件從外面傳進來
+    def __init__(self, world, runbooks, topology):
+        self.world = world               # 零件從外面傳進來
         self.runbooks = runbooks
+        self.topology = topology
 ```
 
-[`ReadTools`](../../projects/incident-autonomous-agent/oncall_agent/tools.py#L16) 不是一種資料庫，它**拿著**資料庫來用。
+[`ReadTools`](../../projects/incident-autonomous-agent/oncall_agent/tools/__init__.py#L15) 不是一種資料庫，它**拿著**資料庫來用。
 零件從外面傳入（依賴注入），測試時就能換成假零件。
 
-看到 `self.operations.status(...)`，讀作：「我的零件 operations，請做 status。」
+看到 `self.world.status(...)`，讀作：「我的零件 world，請做 status。」
 
 ---
 
@@ -252,7 +253,7 @@ s: State = {"service": "order-api"}
 print(type(s))              # <class 'dict'>   它就是普通 dict
 ```
 
-[`IncidentState`](../../projects/incident-autonomous-agent/oncall_agent/workflow.py#L18) 的 `total=False` 表示這一層宣告的欄位可以缺；從 `IncidentInput` 繼承來的仍是必填。
+[`IncidentState`](../../projects/incident-autonomous-agent/oncall_agent/flow/state.py#L28) 的 `total=False` 表示這一層宣告的欄位可以缺；從 `IncidentInput` 繼承來的仍是必填。
 
 ### Pydantic
 
@@ -275,7 +276,7 @@ except ValidationError as exc:
 ```
 
 為什麼 Agent 到處用它：模型給的工具參數可能亂寫，Pydantic 在執行前擋下。
-完整版見 [models.py](../../projects/incident-autonomous-agent/oncall_agent/models.py#L11)。
+完整版見 [schemas.py](../../projects/incident-autonomous-agent/oncall_agent/schemas.py#L16)。
 
 ### Annotated
 
@@ -286,6 +287,8 @@ class Demo(TypedDict):
     overwrite: list                              # 新值蓋掉舊值
     appended: Annotated[list, operator.add]      # LangGraph：新值接在舊值後面
 ```
+
+真實例子：旗艦專案的 [`IncidentState.timeline`](../../projects/incident-autonomous-agent/oncall_agent/flow/state.py#L38)，每個節點只回傳自己那一筆，LangGraph 負責接上去。
 
 ---
 
@@ -326,7 +329,7 @@ print(read_logs.__doc__)     # 讀某個服務的日誌。
 | `@lru_cache` | 相同參數直接回傳上次結果 |
 | `@pytest.fixture` | 測試的準備材料 |
 
-`@classmethod` 例子是 [`Settings.from_env()`](../../projects/incident-autonomous-agent/oncall_agent/models.py#L71)：不先建物件，直接「從環境變數建一個」。
+`@classmethod` 例子是 [`Settings.from_env()`](../../projects/incident-autonomous-agent/oncall_agent/config.py#L21)：不先建物件，直接「從環境變數建一個」。
 
 注意：LangChain 的 `@tool` 會把函式換成**工具物件**，要用 `read_logs.invoke({...})` 呼叫。
 
@@ -349,7 +352,7 @@ with connect() as conn:
     print("使用", conn)
 ```
 
-真實版本：[`Operations.connect`](../../projects/incident-autonomous-agent/oncall_agent/storage.py#L77)。
+真實版本：[`World.connect`](../../projects/incident-autonomous-agent/oncall_agent/world.py#L68)。
 
 ### `async` / `await`：等待時先做別的事
 

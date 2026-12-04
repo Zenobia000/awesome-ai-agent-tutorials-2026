@@ -294,7 +294,7 @@ flowchart LR
 
 ## 8.8 旗艦專案：寫入只有一條路，調查 → 計畫 → 審批 → 執行 → 驗證
 
-**旗艦專案 `projects/incident-autonomous-agent/` 把本章所有規則落成一張固定的 LangGraph 圖：唯一能改動服務狀態的路徑是「調查 → 計畫 → 審批 → 執行 → 驗證」，模型無法繞過。** 它的 `workflow.py` 開頭第一行 docstring 就寫著「唯一寫入路徑」。所有重啟都作用於 SQLite 模擬服務，不會呼叫 Docker、shell 或真實線上服務。
+**旗艦專案 `projects/incident-autonomous-agent/` 把本章所有規則落成一張固定的 LangGraph 圖：唯一能改動服務狀態的路徑是「調查 → 計畫 → 審批 → 執行 → 驗證」，模型無法繞過。** 流程放在 `oncall_agent/flow/`，一個節點一個檔；`flow/graph.py` 開頭就寫著「整個專案唯一的寫入路徑」。所有重啟都作用於 SQLite 模擬服務，不會呼叫 Docker、shell 或真實線上服務。
 
 先看圖的形狀。五個節點、一條固定主線，每個關卡都有一條提早結束的出口：
 
@@ -319,17 +319,17 @@ stateDiagram-v2
   verify --> [*]: verified / verification_failed
 ```
 
-<sub>資料來源：本課整理；依 `projects/incident-autonomous-agent/oncall_agent/workflow.py` 的 `build_graph` 繪製。</sub>
+<sub>資料來源：本課整理；依 `projects/incident-autonomous-agent/oncall_agent/flow/graph.py` 的 `build_graph` 繪製。</sub>
 
 逐一看每個節點怎麼把本章的原則寫成程式。
 
-**investigate：唯讀調查。** 這一格平行收集五種證據：指標、日誌、runbook 檢索、服務拓撲、訂單統計。在 `demo` 模式下由固定規則產生診斷；在 `live` 模式下交給一個 Deep Agents 調查 agent（第 9 章細講），它只拿得到唯讀工具，最後必須交出一份 Pydantic 定義的 `Diagnosis`，內容包括摘要、證據、建議動作（`restart` 或 `none`）與目標服務。不管哪種模式，這一格的輸出都只是「提案」，沒有任何寫入能力。
+**investigate：唯讀調查。** 這一格依序收集五種證據：指標、日誌、runbook 檢索、服務依賴、訂單統計，再交給「診斷者」寫診斷。兩種模式只差在診斷者是誰：`demo` 是幾行固定規則（`diagnosers/rules.py`），`live` 是一個 Deep Agents 調查 agent（`diagnosers/agent.py`，第 9 章細講），它只拿得到唯讀工具，最後必須交出一份 Pydantic 定義的 `Diagnosis`，內容包括摘要、證據、建議動作（`restart` 或 `none`）與目標服務。不管哪種模式，這一格的輸出都只是「提案」，沒有任何寫入能力。
 
-**plan：程式做規範檢查。** 模型的建議先被 `Diagnosis.model_validate` 驗證，再過三道確定性的檢查：建議的目標必須和調查的服務相符，否則 `blocked`；服務不在重啟白名單（只允許 `order-db-proxy`、`notification`），就轉 `manual_review` 交給人；服務已經健康或模型建議不動作，就 `resolved` 結束。全部通過才產生一份 `RestartArgs` 提案，其中綁定事件的 `action_id` 和當下的服務版本號 `expected_revision`。
+**plan：程式做規範檢查。** 模型的建議先被 `Diagnosis.model_validate` 驗證，再過三道確定性的檢查：建議的目標必須和調查的服務相符，否則 `blocked`；服務不在重啟白名單（只允許 `order-db-proxy`、`notification`），就轉 `manual_review` 交給人；服務已經健康或模型建議不動作，就 `resolved` 結束。全部通過才產生一份 `RestartArgs` 提案，其中綁定事件的 `action_id`。
 
 **approve：interrupt 等人。** 節點呼叫 `interrupt()`，把提案和摘要交給頁面顯示，並附一句「只會修改教學模擬服務」。恢復時，回傳值經 `Decision.model_validate` 驗證（`approved` 用 `StrictBool`，不接受 "yes" 之類的字串），而且決定裡的 `action_id` 必須和提案相符，否則直接報錯。注意這個節點完全沒有副作用，正好避開 8.5 節的第一個坑。
 
-**execute：再驗一次，然後才寫入。** 執行節點不信任前一步的 status，自己重新驗證「有核准、`action_id` 相符」才呼叫 `operations.restart`。寫入函式本身再做三件事：服務必須在白名單內；同一個 `action_id` 若已有收據就直接回傳舊收據（冪等，checkpoint 重試也不會重複重啟）；服務版本號若已改變（例如另一事件已修復），就拒絕執行並要求重新調查與審批。狀態更新與操作收據寫在同一個 SQLite 交易裡。
+**execute：再驗一次，然後才寫入。** 執行節點不信任前一步的 status，自己重新驗證「有核准、`action_id` 相符」才呼叫 `world.restart`，這是整個專案唯一的寫入。寫入函式本身再做三件事：服務必須在白名單內；同一個 `action_id` 若已有收據就直接回傳舊收據（冪等，checkpoint 重試也不會重複重啟）；動手前再看一次服務狀態，若已經恢復（例如另一個事件先修好了），就取消這次重啟。狀態更新與操作收據寫在同一個 SQLite 交易裡。
 
 **verify：用指標驗收，不用模型的話。** 重新讀取指標，必須同時滿足 `healthy`、`p95_ms < 1000`、`error_rate < 0.05` 才算通過；任何一項不符就標記 `verification_failed`，停止自動操作。
 
@@ -353,17 +353,17 @@ flowchart LR
   UI["審批頁面"] --> K1["decide()<br/>待審中？ID 相符？"]
   K1 --> K2["approve 節點<br/>Decision 驗證"]
   K2 --> K3["execute 節點<br/>核准且 ID 相符"]
-  K3 --> K4["restart()<br/>白名單、版本、冪等"]
+  K3 --> K4["restart()<br/>白名單、冪等、再確認"]
   K4 --> DB[("SQLite 交易<br/>狀態＋收據")]
   classDef accent fill:#2251FF,stroke:#2251FF,color:#FFFFFF
   class K4 accent
 ```
 
-<sub>資料來源：本課整理；依 `oncall_agent/runtime.py`、`workflow.py`、`storage.py`。</sub>
+<sub>資料來源：本課整理；依 `oncall_agent/runtime.py`、`flow/`、`world.py`。</sub>
 
-看起來重複檢查了好幾次，這是刻意的。每一層都假設上一層可能被繞過或出錯：API 可能被直接呼叫、checkpoint 可能被重試、兩個事件可能同時修同一個服務。工具參數的驗證也遵守同一原則，`models.py` 裡每個工具參數模型都設了 `extra="forbid"`，模型多塞一個欄位就驗證失敗；SQL 查詢工具只接受單一 `SELECT`、只查 `orders` 表、用唯讀連線和執行步數上限。
+看起來重複檢查了好幾次，這是刻意的。每一層都假設上一層可能被繞過或出錯：API 可能被直接呼叫、checkpoint 可能被重試、兩個事件可能同時修同一個服務。工具參數的驗證也遵守同一原則，`schemas.py` 裡每個工具參數模型都設了 `extra="forbid"`，模型多塞一個欄位就驗證失敗；SQL 查詢工具只接受單一 `SELECT`、只查 `orders` 表，而且用唯讀連線，就算檢查漏了什麼，SQLite 也會拒絕寫入。
 
-最後，專案 README 對自己的邊界寫得很誠實，值得照抄這種習慣：預設只綁 `127.0.0.1`、單程序單 worker；`reviewer` 只是示範用的審批標籤，不是企業身分驗證；尚未接企業 SSO／RBAC 與真實監控；接入真實寫入前，應改用具授權檢查與冪等機制的受控執行端。
+最後，專案 README 對自己的邊界寫得很誠實，值得照抄這種習慣：只綁 `127.0.0.1`、單程序單 worker；`reviewer` 只是示範用的審批標籤，不是企業身分驗證；尚未接企業 SSO／RBAC 與真實監控；接入真實寫入前，應改用具授權檢查與冪等機制的受控執行端。
 
 ## 本章重點
 
@@ -374,7 +374,7 @@ Checkpointer 在每個 super-step 存檔，同一機制撐起跨回合記憶（�
 - 原理紀要：[模組五 `00_concepts.md`](../../modules/module-05-agent-harness/00_concepts.md) 第 4–5 節
 - checkpoint、thread、時光旅行、`recursion_limit`：[`04_state_checkpoint.ipynb`](../../modules/module-05-agent-harness/04_state_checkpoint.ipynb)
 - 固定審批圖（核准／拒絕／規範擋下三條路）：[`05_human_approval.ipynb`](../../modules/module-05-agent-harness/05_human_approval.ipynb)
-- 旗艦專案：[`projects/incident-autonomous-agent/README.md`](../../projects/incident-autonomous-agent/README.md)、[`oncall_agent/workflow.py`](../../projects/incident-autonomous-agent/oncall_agent/workflow.py)、[`oncall_agent/runtime.py`](../../projects/incident-autonomous-agent/oncall_agent/runtime.py)、[`oncall_agent/models.py`](../../projects/incident-autonomous-agent/oncall_agent/models.py)
+- 旗艦專案：[`projects/incident-autonomous-agent/README.md`](../../projects/incident-autonomous-agent/README.md)、[`oncall_agent/flow/`](../../projects/incident-autonomous-agent/oncall_agent/flow/graph.py)、[`oncall_agent/runtime.py`](../../projects/incident-autonomous-agent/oncall_agent/runtime.py)、[`oncall_agent/schemas.py`](../../projects/incident-autonomous-agent/oncall_agent/schemas.py)
 - 投影片 PDF：[`deck.pdf`](../slides/deck/deck.pdf)（模組五 511–513、551–552、580 頁）
 - LangGraph 官方文件〈Persistence〉〈Add memory〉〈Use time-travel〉〈Interrupts〉
 - LangChain 官方文件〈Human-in-the-loop〉（`HumanInTheLoopMiddleware`）

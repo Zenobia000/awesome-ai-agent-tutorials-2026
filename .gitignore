@@ -24,7 +24,3 @@ docs/slides/deck/assets/figures/logos/neo4j.svg
 /image.png
 /image copy.png
 modules/module-01-llm-local/data/gen_ship.png
-
-# archify: generated interactive viewers and delivery receipts (rebuild from *.json)
-projects/incident-autonomous-agent/docs/diagrams/*.html
-projects/incident-autonomous-agent/docs/diagrams/*.*.json

@@ -62,17 +62,18 @@ flowchart TB
 
 <sub>資料來源：`projects/incident-autonomous-agent/README.md`；改繪自投影片「旗艦專案：一個 agent，加一條審批流程」。</sub>
 
-每個零件都能對回前面某一章。`doc-rag` skill 用的是第 5 章的混合檢索加 RRF，配上第 6 章 Neo4j 的服務依賴拓撲；`text2sql` skill 延續第 2 章的結構化輸出，用 Pydantic 驗證、只准 `SELECT`；`ops-runbook` skill 把排錯步驟寫成按需載入的說明；日誌、監控、訂單資料經第 10 章的 stdio MCP 讀取；可疑原因各開一個唯讀子 agent 平行查證，這是第 9 章講的「依假設切子 agent」，而不是依職能切出 DocAgent、DBAgent、OpsAgent；審批流程用第 8 章的 LangGraph `interrupt`，狀態存進 `PostgresSaver`，關掉程式後仍能接著審批；所有 graph 呼叫都明確設定 `recursion_limit`，因為 langgraph 1.1.4 之後的預設值是 10,007，預設值擋不住死循環。
+每個零件都能對回前面某一章。`doc-rag` skill 用的是第 5 章的混合檢索加 RRF，配上第 6 章的圖思維：用 networkx 沿服務依賴往下找根因候選；`text2sql` skill 延續第 2 章的結構化輸出，用 Pydantic 驗證、只准 `SELECT`；`ops-runbook` skill 把排錯步驟寫成按需載入的說明；五個唯讀工具由第 10 章的 stdio MCP server 提供，agent 用 `list_tools` 載入；可疑原因各開一個唯讀子 agent 平行查證，這是第 9 章講的「依假設切子 agent」，而不是依職能切出 DocAgent、DBAgent、OpsAgent；審批流程用第 8 章的 LangGraph `interrupt`，狀態存進 `PostgresSaver`，關掉程式後仍能接著審批；所有 graph 呼叫都明確設定 `recursion_limit`，因為 langgraph 1.1.4 之後的預設值是 10,007，預設值擋不住死循環。
 
-為什麼不照課綱原本的設計，用一個 Supervisor 把任務分派給 DocAgent、DBAgent、OpsAgent 三個職能 agent？理由有兩個，都在第 9 章講過，這裡用數字再看一次。第一是 2026 年的業界預設：Anthropic、OpenAI、LangChain 和多家企業 SRE 產品都以「單一 agent 加 skills、子 agent 與 MCP」的 harness 為預設，按職能切 agent 被點名為反模式；子 agent 仍然有用，但用在隔離 context、平行查證這類需要時才開的地方。第二是成本：同一個「查 502 根因」的小任務，本課在 `09_crewai_multiagent.ipynb` 用本機小模型各跑一次，單一 agent 用了 1,356 tokens、2 次請求，依角色硬拆成 4 個 agent 用了 13,212 tokens、28 次請求，約 9.7 倍，三版都找對了根因。這是本課小任務的單次實測，和 Anthropic 多智能體研究系統報告的「約 15 倍」是不同條件下的兩個數字，不能混為一談；但方向一致：多 agent 的 token 代價是倍數級的，要有足夠的任務價值才值得付。
+為什麼不照課綱原本的設計，用一個 Supervisor 把任務分派給 DocAgent、DBAgent、OpsAgent 三個職能 agent？理由有兩個，都在第 9 章講過，這裡用數字再看一次。第一是 2026 年的業界預設：Anthropic、OpenAI、LangChain 和多家企業 SRE 產品都以「單一 agent 加 skills、子 agent 與 MCP」的 harness 為預設，按職能切 agent 被點名為反模式；子 agent 仍然有用，但用在隔離 context、平行查證這類需要時才開的地方。第二是成本與效果：同一個「查 502 根因」的小任務，本課在 `09_multiagent_cost.ipynb` 用本機小模型各跑一次。單一 agent 用了 1,427 tokens、2 次請求；依角色拆成 4 個 agent 用了 2,741 tokens、7 次請求，約 1.9 倍，答案卻沒有變好，兩版都把受影響的 order-api 當成根因；把 runbook 寫成固定流程的版本只用 429 tokens、1 次請求，反而答對。舊版用 CrewAI 量到的約 9.7 倍，有一大半是框架本身的開銷。這是本課小任務的單次實測，和 Anthropic 多智能體研究系統報告的「約 15 倍」是不同條件下的兩個數字，不能混為一談；但方向一致：多 agent 的代價是倍數級的，要有足夠的任務價值才值得付。
 
-| 版本（本課實測，跑一次） | tokens | 請求次數 | 找對根因 |
+| 版本（本課實測，跑一次） | tokens | 請求次數 | 認定的根因 |
 |---|---|---|---|
-| A　單一 agent | 1,356 | 2 | 是 |
-| B　依角色硬拆（4 agent） | 13,212 | 28 | 是 |
-| C　平行查證＋審查（4 agent） | 14,116 | 28 | 是 |
+| A　單一 agent | 1,427 | 2 | order-api（錯） |
+| B　依角色拆（4 agent） | 2,741 | 7 | order-api（錯） |
+| C　平行查證＋審查（4 agent） | 3,802 | 7 | payment-api（錯） |
+| D　固定 workflow | 429 | 1 | order-db-proxy（對） |
 
-<sub>資料來源：`modules/module-05-agent-harness/09_crewai_multiagent.ipynb` Step 4–7（CrewAI、本機 `qwen2.5:3b`）；見 `product-facts.md`「本課 notebook 實測數字」。</sub>
+<sub>資料來源：`modules/module-05-agent-harness/09_multiagent_cost.ipynb` Step 4–8（LangGraph、本機 `qwen2.5:3b`、溫度 0）；見 `product-facts.md`「本課 notebook 實測數字」。</sub>
 
 寫入流程的邊界比架構圖更值得細讀，因為這是 agent 上線時最容易出事的地方。專案只允許兩個非關鍵服務重啟，付款與下單服務一律轉人工；服務已健康時不提重啟；模型提出的目標必須和調查中的服務相符；審批綁定事件的 `action_id`，拒絕、重複審批、目標不符都不執行；審批後會再檢查服務版本，若另一事件已經修好，舊的審批不會再觸發重啟；驗證要同時滿足健康、p95 延遲與錯誤率三個條件，不通過就停止自動操作。這些規則沒有一條交給模型判斷，全部寫在固定流程裡。
 
@@ -310,7 +311,7 @@ Vibe coding 適合 demo，要進 repo 的程式碼必須審過、測過、能解
 
 - [Lab 8-05　把實測結果轉成履歷句子並查核數字出處；面試題沙盤](../../modules/module-08-eval-career/05_interview_sandbox.ipynb)
 - [旗艦專案：晨光外送值班助理](../../projects/incident-autonomous-agent/README.md)，含 demo／live 兩種模式、審批流程、PostgreSQL 恢復與測試
-- [旗艦專案的回歸評估結果](../../eval_benchmarks/results/incident-demo.json)
+- [旗艦專案的回歸評估結果](../../projects/incident-autonomous-agent/eval/results/incident-demo.json)
 - [Lab 5-05　人工審批](../../modules/module-05-agent-harness/05_human_approval.ipynb)、[Lab 5-06　harness](../../modules/module-05-agent-harness/06_harness.ipynb)
 - 全書各部導讀：[第一部 模型層](../01-transformer-and-prompt/README.md)、[第二部 知識層](../02-rag-and-graphrag/README.md)、[第三部 行動層](../03-langgraph-and-agents/README.md)、[第四部 上線層](README.md)
 - 投影片 PDF：[`../slides/deck/deck.pdf`](../slides/deck/deck.pdf)，8xx 後半與 9xx 頁「大總結」「面試三心法」「參考文獻」「術語表」

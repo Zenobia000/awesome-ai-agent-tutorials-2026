@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>值班助理測試台</title>
+<link rel="icon" href="data:,">
+<style>
+/* VOICE work: an ops console students read while the flow runs
+   IDEA the fixed LangGraph route drawn as a line of stations with exits
+   PICTURE five stations, each lit by the real state; exits hang below
+   COLOUR deep sea ground (dark) or white (light), sky = done, pink = needs a human, amber = failed
+   TYPE system fonts only (offline single file); light weight for large numbers
+   LAYOUT laptop: form bar, route full width, then diagnosis | timeline; phone: stacked, route vertical
+   Design sources: Carbon progress indicator + status pattern, Primer confirmation dialog,
+   Atlassian modal, Microsoft HAX G2/G8/G11/G16, Google PAIR, Datadog incident timeline. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a2540);--panel:light-dark(#f2f6fa,#0f2f50);--ink:light-dark(#0a2540,#ffffff);--muted:light-dark(#4b5d73,#a9c1d8);--line:light-dark(#c9d6e3,#2a4a6b);--sky:light-dark(#0b6fb3,#8fd3ff);--pink:light-dark(#c2185b,#ff5c8a);--amber:light-dark(#9a5b00,#ffc65c);--on:light-dark(#ffffff,#0a2540)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:auto}
+header.band{padding-bottom:0}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px}
+h1{font-weight:300;font-size:clamp(32px,4.5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0}
+h2{font-size:20px;margin:0 0 12px}
+h3{font-size:16px;margin:16px 0 6px}
+.muted{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
+form{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:20px}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+input,select,textarea,button{font:inherit;font-size:16px}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button{min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--sky);background:var(--sky);color:var(--on);font-weight:600;cursor:pointer}
+button.quiet{background:transparent;color:var(--ink);border-color:var(--line)}
+button.danger{background:var(--pink);border-color:var(--pink);color:var(--on)}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:progress}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+#banner{display:none;margin-top:16px;padding:12px 16px;border:2px solid var(--amber);border-radius:8px}
+#banner.on{display:block}
+.route{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
+.route::before{content:"";position:absolute;top:21px;left:10%;right:10%;height:2px;background:var(--line)}
+.stop{position:relative;padding:0 8px;text-align:center}
+.dot{width:44px;height:44px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px solid var(--line);background:var(--bg);position:relative}
+.stop b{display:block;font-size:18px}
+.stop .what{font-size:14px;color:var(--muted)}
+.stop .exit{margin-top:8px;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:6px}
+.stop .state{display:block;font-size:14px;font-weight:600;min-height:1.5em}
+.done .dot{background:var(--sky);border-color:var(--sky);color:var(--on)}
+.run .dot{border-color:var(--sky);color:var(--sky);animation:pulse 1.2s ease-in-out infinite}
+.wait .dot{background:var(--pink);border-color:var(--pink);color:var(--on)}
+.wait .state{color:var(--pink)}
+.exit-here .dot{border-color:var(--amber);color:var(--amber);border-style:dashed}
+.exit-here .state{color:var(--amber)}
+.fail .dot{background:var(--amber);border-color:var(--amber);color:var(--on)}
+.fail .state{color:var(--amber)}
+.skip{opacity:.45}
+@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--sky) 25%,transparent)}}
+@media(prefers-reduced-motion:reduce){.run .dot{animation:none}}
+#verdict{font-size:clamp(20px,2.4vw,26px);font-weight:600;margin:20px 0 0}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
+ul.plain{margin:0;padding-left:18px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+#approval{border:2px solid var(--pink)}
+#approval-band{display:none}
+#approval-band.on{display:block}
+#approval h2{font-size:clamp(22px,2.6vw,28px);font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;align-items:end}
+.actions .field{flex:1 1 14em}
+#log{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+#log li{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.who{font-size:13px;border-radius:4px;padding:0 6px;border:1px solid var(--line);white-space:nowrap}
+.who.human{border-color:var(--pink);color:var(--pink)}
+.who.agent{border-color:var(--sky);color:var(--sky)}
+.meter{display:grid;grid-template-columns:5em minmax(0,1fr) 10.5em;gap:12px;align-items:center;margin:10px 0}
+.track{position:relative;height:28px;background:color-mix(in srgb,var(--line) 40%,transparent);border-radius:4px}
+.bar{position:absolute;left:0;height:12px;border-radius:3px}
+.bar.before{top:2px;background:var(--amber)}
+.bar.after{bottom:2px;background:var(--sky)}
+.limit{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+pre{overflow:auto;max-height:420px;font-size:13px;background:var(--panel);padding:12px;border-radius:8px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}form .q{grid-column:1/-1;order:3}form button{order:2}}
+@media(max-width:600px){.route{grid-template-columns:minmax(0,1fr);gap:12px}.route::before{left:21px;right:auto;top:22px;bottom:22px;width:2px;height:auto}.stop{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;text-align:left;padding:0}.dot{margin:0;grid-row:span 4}form{grid-template-columns:minmax(0,1fr)}form button{order:4}#log li{grid-template-columns:max-content minmax(0,1fr)}#log time{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <p class="muted" style="margin:0 0 4px">晨光外送值班助理：測試台</p>
+      <h1>調查交給 agent，寫入只走一條路</h1>
+    </div>
+    <div class="chips" id="chips"><span class="chip">讀取設定中</span></div>
+  </div>
+  <form id="form">
+    <div><label for="service">調查服務</label>
+      <select id="service"><option>order-db-proxy</option><option>order-api</option><option>payment-api</option><option>notification</option></select></div>
+    <div class="q"><label for="question">發生什麼事</label>
+      <input id="question" maxlength="2000" required value="14:00 起下單持續 502，請查明原因與修復建議。"></div>
+    <button id="start" type="submit">開始調查</button>
+  </form>
+  <div id="banner" role="alert"></div>
+</div></header>
+
+<section class="band" aria-labelledby="route-title"><div class="wrap">
+  <h2 id="route-title" class="muted" style="font-weight:400">固定流程（flow/graph.py）：每站失敗就從下方出口離開</h2>
+  <ol class="route" id="route"></ol>
+  <p id="verdict" role="status" aria-live="polite">選一個服務，按「開始調查」。審批前不會有任何寫入。</p>
+  <p class="muted" id="incident" style="margin:4px 0 0"></p>
+</div></section>
+
+<section class="band" style="padding-top:0" id="approval-band"><div class="wrap">
+  <div class="panel" id="approval" aria-labelledby="approval-title">
+    <h2 id="approval-title">要重啟服務嗎？</h2>
+    <dl class="kv">
+      <dt>會發生什麼</dt><dd id="a-consequence"></dd>
+      <dt>依據</dt><dd id="a-summary"></dd>
+      <dt>操作識別碼</dt><dd id="a-id"></dd>
+    </dl>
+    <div class="actions">
+      <div class="field"><label for="reviewer">審批者（必填）</label><input id="reviewer" maxlength="100" autocomplete="off" placeholder="姓名或代號"></div>
+      <button type="button" class="quiet" id="deny">拒絕，不執行</button>
+      <button type="button" class="danger" id="approve">核准重啟</button>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+  <div class="panel">
+    <h2>診斷與依據</h2>
+    <p class="muted" style="margin-top:-6px">診斷是提案，不是授權。下面列出它引用的證據，你可以逐條核對。</p>
+    <div id="diagnosis"><p class="muted">尚未開始。</p></div>
+    <div id="verify"></div>
+  </div>
+  <div class="panel">
+    <h2>時間軸</h2>
+    <p class="muted" style="margin-top:-6px">只追加，不改寫；標出每一步是誰做的。</p>
+    <ol id="log" role="log" aria-label="事件時間軸"></ol>
+    <details><summary>恢復待審事件</summary>
+      <label for="restore-id">事件 ID</label>
+      <div class="actions" style="margin-top:0"><input id="restore-id" autocomplete="off" style="flex:1 1 12em"><button type="button" class="quiet" id="restore">讀取</button></div>
+    </details>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <details><summary>完整 checkpoint 狀態（JSON）</summary><pre id="raw">尚無資料。</pre></details>
+</div></section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const STEPS = [
+  {id: 'investigate', name: '調查', what: '唯讀收集 5 種證據，寫出診斷', exit: '出錯就停，不寫入'},
+  {id: 'plan', name: '計畫', what: '程式檢查目標、白名單、健康度', exit: '無需處理／交人工／目標不符'},
+  {id: 'approve', name: '審批', what: 'interrupt() 暫停，等人決定', exit: '拒絕：零寫入'},
+  {id: 'execute', name: '執行', what: '唯一的寫入：模擬重啟', exit: '服務已恢復：取消'},
+  {id: 'verify', name: '驗證', what: '重讀指標，三條件全成立', exit: '沒好：升級人工'},
+];
+// status -> [where the flow stopped, how it ended, sentence for the reader]
+const ENDINGS = {
+  awaiting_approval: ['approve', 'wait', '等你決定：流程停在審批，尚未寫入任何東西。'],
+  resolved: ['plan', 'exit', '服務健康或不需處理，流程結束。'],
+  manual_review: ['plan', 'exit', '這個服務不在重啟白名單，交給人工處理。'],
+  blocked: ['plan', 'exit', '診斷的目標和調查的服務不符，已阻擋。'],
+  denied: ['approve', 'exit', '你拒絕了：零寫入，流程結束。'],
+  execution_failed: ['execute', 'fail', '執行前發現無法重啟，已取消。'],
+  verification_failed: ['verify', 'fail', '重啟了但指標沒恢復：停止自動操作，升級人工。'],
+  verified: ['verify', 'done', '修好了：重啟後三項指標都通過驗證。'],
+};
+const WHO = {investigate: ['agent', 'Agent'], approve: ['human', '人'], incident: ['', '系統']};
+let state = null;
+let running = null;
+
+function stepClass(step, index) {
+  if (running) {
+    const at = STEPS.findIndex(s => s.id === running);
+    return index < at ? 'done' : index === at ? 'run' : '';
+  }
+  if (!state) return '';
+  const [stopAt, ending] = ENDINGS[state.status] || [];
+  const stop = STEPS.findIndex(s => s.id === stopAt);
+  if (index < stop) return 'done';
+  if (index === stop) return ending === 'exit' ? 'exit-here' : ending;
+  return 'skip';
+}
+const LABEL = {done: '完成', run: '進行中', wait: '等你', 'exit-here': '從這裡離開', fail: '失敗', skip: '未經過', '': ''};
+const MARK = {done: '✓', run: '…', wait: 'Ⅱ', 'exit-here': '↓', fail: '✕', skip: '–', '': ''};
+
+function drawRoute() {
+  $('route').innerHTML = STEPS.map((s, i) => {
+    const c = stepClass(s, i);
+    return `<li class="stop ${c}"><span class="dot" aria-hidden="true">${MARK[c] || i + 1}</span>
+      <b>${i + 1}. ${s.name}</b><span class="state">${LABEL[c]}</span>
+      <span class="what">${s.what}</span><div class="exit">出口：${s.exit}</div></li>`;
+  }).join('');
+}
+
+function log(step, text) {
+  const [kind, who] = WHO[step] || ['', '程式'];
+  const time = new Date().toLocaleTimeString('zh-TW', {hour12: false});
+  $('log').insertAdjacentHTML('beforeend',
+    `<li><time class="num muted">${time}</time><span class="who ${kind}">${who}</span><span>${esc(text)}</span></li>`);
+  $('log').lastElementChild.scrollIntoView({block: 'nearest'});
+}
+const STEP_TEXT = {investigate: '收完證據，寫好診斷', plan: '檢查完畢', approve: '人工決定已送出', execute: '執行模擬重啟', verify: '重讀指標完成'};
+
+function evidenceHtml(ev, d) {
+  const m = ev.metrics, t = ev.topology, r = ev.runbooks;
+  const orders = ev.orders.map(o => `${esc(o.status)} ${esc(o.count)} 筆`).join('，');
+  return `<p style="font-size:18px;margin:0 0 8px"><strong>${esc(d.summary)}</strong></p>
+    <p class="muted" style="margin:0">建議：${d.action === 'restart' ? '重啟 ' + esc(d.target) : '不動作'}。${esc(d.rationale)}</p>
+    <h3>診斷引用的證據</h3><ul class="plain">${d.evidence.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
+    <h3>流程收到的原始證據</h3>
+    <dl class="kv">
+      <dt>指標</dt><dd>${esc(m.state)}，p95 ${esc(m.p95_ms)} ms，錯誤率 ${esc((m.error_rate * 100).toFixed(1))}%</dd>
+      <dt>日誌</dt><dd>${ev.logs.map(l => esc(l.message)).join('<br>') || '無'}</dd>
+      <dt>手冊</dt><dd>${r.hits.map(h => `${esc(h.source)} <span class="muted num">(${esc(h.score)})</span>`).join('，')}<br><span class="muted">${esc(r.method)}</span></dd>
+      <dt>依賴</dt><dd>依賴 ${esc(t.depends_on.join('、') || '無')}；被 ${esc(t.used_by.join('、') || '無')} 使用</dd>
+      <dt>訂單</dt><dd>${orders}</dd>
+    </dl>`;
+}
+
+function meter(name, before, after, limit, fmt) {
+  const top = Math.max(before, after, limit) * 1.1;
+  const pct = v => (v / top * 100).toFixed(1) + '%';
+  return `<div class="meter"><span>${name}</span>
+    <div class="track" role="img" aria-label="${name}：前 ${fmt(before)}，後 ${fmt(after)}，門檻 ${fmt(limit)}">
+      <span class="bar before" style="width:${pct(before)}"></span><span class="bar after" style="width:${pct(after)}"></span>
+      <span class="limit" style="left:${pct(limit)}" title="門檻"></span></div>
+    <span class="num">${fmt(before)} → <strong>${fmt(after)}</strong> ${after < limit ? '✓' : '✕'}</span></div>`;
+}
+
+function verifyHtml(v) {
+  if (!v) return '';
+  if (!v.after) return `<h3>驗證</h3><p>讀不到指標（${esc(v.error)}），不能算成功。</p>`;
+  const b = v.before, a = v.after;
+  return `<h3>驗證：前後對照</h3>
+    <p class="muted" style="margin:0">黃色是重啟前，藍色是重啟後，黑線是門檻；狀態 ${esc(b.state)} → ${esc(a.state)}</p>
+    ${meter('p95', b.p95_ms, a.p95_ms, 1000, x => `${x} ms`)}
+    ${meter('錯誤率', b.error_rate, a.error_rate, 0.05, x => `${(x * 100).toFixed(1)}%`)}`;
+}
+
+function render(next) {
+  state = next;
+  running = null;
+  drawRoute();
+  const ending = ENDINGS[state.status];
+  $('verdict').textContent = ending ? ending[2] : state.status;
+  $('incident').textContent = `事件 ID：${state.incident_id}`;
+  $('restore-id').value = state.incident_id;
+  $('diagnosis').innerHTML = state.diagnosis ? evidenceHtml(state.evidence, state.diagnosis) : `<p>${esc(state.error || '尚無診斷')}</p>`;
+  $('verify').innerHTML = verifyHtml(state.verification);
+  $('raw').textContent = JSON.stringify(state, null, 2);
+  const pending = state.pending?.[0];
+  $('approval-band').classList.toggle('on', Boolean(pending));
+  if (pending) {
+    const target = pending.proposal.service;
+    $('approval-title').textContent = `要重啟 ${target} 嗎？`;
+    $('approve').textContent = `核准重啟 ${target}`;
+    $('a-consequence').textContent = pending.consequence;
+    $('a-summary').textContent = pending.summary;
+    $('a-id').textContent = pending.proposal.action_id;
+  }
+}
+
+function fail(message) {
+  $('banner').textContent = `出錯了：${message}`;
+  $('banner').classList.add('on');
+  running = null;
+  drawRoute();
+}
+function busy(on) {
+  for (const id of ['start', 'restore', 'approve', 'deny']) $(id).disabled = on;
+  // Danger action pending: default focus goes to the safe choice (Primer).
+  if (!on && state?.pending?.length) $('deny').focus();
+}
+
+async function call(path, body) {
+  const response = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw Error(typeof data.detail === 'string' ? data.detail : `HTTP ${response.status}：請檢查輸入`);
+  }
+  return response;
+}
+
+async function startIncident(event) {
+  event.preventDefault();
+  busy(true);
+  $('banner').classList.remove('on');
+  $('approval-band').classList.remove('on');
+  $('log').innerHTML = '';
+  $('verify').innerHTML = '';
+  state = null;
+  running = 'investigate';
+  drawRoute();
+  $('verdict').textContent = '調查中：只讀取，不寫入。';
+  try {
+    const response = await call('/api/incidents/stream', {service: $('service').value, question: $('question').value});
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const {value, done} = await reader.read();
+      buffer += decoder.decode(value, {stream: !done});
+      let cut;
+      while ((cut = buffer.indexOf('\n\n')) !== -1) {
+        const block = buffer.slice(0, cut);
+        buffer = buffer.slice(cut + 2);
+        const kind = block.match(/^event: (.*)$/m)?.[1];
+        const data = JSON.parse(block.match(/^data: (.*)$/m)?.[1] || '{}');
+        if (kind === 'incident') log('incident', `建立事件 ${data.incident_id.slice(0, 8)}…`);
+        if (kind === 'step') {
+          const calls = data.timeline?.[0]?.tool_calls;
+          if (calls?.length) log(data.step, `經 MCP 呼叫 ${calls.length} 次：${calls.join('、')}`);
+          log(data.step, `${STEP_TEXT[data.step]}（${data.status}）`);
+          running = STEPS[STEPS.findIndex(s => s.id === data.step) + 1]?.id || null;
+          drawRoute();
+        }
+        if (kind === 'state') {
+          render(data);
+          if (data.pending?.length) log('approve', '等待人工審批');
+        }
+        if (kind === 'failure') throw Error(data.message);
+      }
+      if (done) break;
+    }
+  } catch (error) {
+    fail(error.message);
+  } finally {
+    busy(false);
+  }
+}
+
+async function decide(approved) {
+  const reviewer = $('reviewer').value.trim();
+  if (!reviewer) { fail('請先填寫審批者'); $('reviewer').focus(); return; }
+  busy(true);
+  $('banner').classList.remove('on');
+  log('approve', `${reviewer} ${approved ? '核准' : '拒絕'}`);
+  try {
+    const action_id = state.proposal.action_id;
+    const next = await (await call(`/api/incidents/${encodeURIComponent(state.incident_id)}/decision`, {action_id, approved, reviewer})).json();
+    for (const e of next.timeline.slice(state.timeline.length + 1)) log(e.step, STEP_TEXT[e.step]);
+    render(next);
+  } catch (error) {
+    fail(error.message);
+  } finally {
+    busy(false);
+  }
+}
+
+async function restore() {
+  busy(true);
+  $('banner').classList.remove('on');
+  try {
+    const id = $('restore-id').value.trim();
+    const next = await (await call(`/api/incidents/${encodeURIComponent(id)}`)).json();
+    $('log').innerHTML = '';
+    for (const e of next.timeline) log(e.step, `${STEP_TEXT[e.step]}（從 checkpoint 讀回）`);
+    render(next);
+  } catch (error) {
+    fail(error.message);
+  } finally {
+    busy(false);
+  }
+}
+
+$('form').addEventListener('submit', startIncident);
+$('approve').addEventListener('click', () => decide(true));
+$('deny').addEventListener('click', () => decide(false));
+$('restore').addEventListener('click', restore);
+drawRoute();
+fetch('/health').then(r => r.json()).then(h => {
+  $('chips').innerHTML = [
+    h.mode === 'live' ? '診斷者：Deep Agents（經 MCP）' : '診斷者：固定規則（demo）',
+    h.checkpoint === 'postgres' ? 'checkpoint：PostgreSQL' : 'checkpoint：記憶體',
+    '所有重啟皆為模擬',
+  ].map(t => `<span class="chip">${esc(t)}</span>`).join('');
+}).catch(() => fail('連不到伺服器，請確認已執行 python -m oncall_agent serve'));
+}
+</script>
+</body>
+</html>

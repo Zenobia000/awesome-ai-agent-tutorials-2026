@@ -4,7 +4,7 @@
 
 讀完本章，你應該能解釋為什麼「主管 agent → 文件／資料庫／運維 agent」的切法被點名為反模式，能估算多 agent 大約貴多少，也能為一個新任務選出模式與框架。
 
-> **對應教材**：[模組五 `module-05-agent-harness`](../../modules/module-05-agent-harness/)。先讀 [`00_concepts.md`](../../modules/module-05-agent-harness/00_concepts.md)，再跑 `06_harness`、`07_openai_agents_sdk`、`08_claude_agent_sdk`、`09_crewai_multiagent`、`10_framework_map`。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組五（5xx 頁）。
+> **對應教材**：[模組五 `module-05-agent-harness`](../../modules/module-05-agent-harness/)。先讀 [`00_concepts.md`](../../modules/module-05-agent-harness/00_concepts.md)，再跑 `06_harness`、`07_openai_agents_sdk`、`08_claude_agent_sdk`、`09_multiagent_cost`、`10_framework_map`。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組五（5xx 頁）。
 
 ---
 
@@ -133,15 +133,18 @@ sequenceDiagram
 
 最常被引用的數字來自 Anthropic〈How we built our multi-agent research system〉（2025-06-13）：以聊天為基準，單一 agent 約用 4 倍 token，多 agent 系統約用 15 倍。同一篇也提到，在 BrowseComp 評測上，token 用量單獨就解釋了約 80% 的表現差異；換句話說，多 agent 很大程度是「用更多 token 換更好的結果」，跟 scaling law 裡「更多算力換更好表現」是同一條邏輯。Anthropic 2026-01-23 的指南則說，多 agent 在同等任務上通常多用 3 到 10 倍 token。
 
-本課在小任務上也實測過一次。同一題「下單一直 502，找根因」，用 CrewAI 搭本機 `qwen2.5:3b` 各跑一次三種拆法，三版都找對根因：
+本課在小任務上也實測過。同一題「下單一直 502，找根因」，用 LangGraph 搭本機 `qwen2.5:3b`（溫度 0）各跑一次四種寫法：
 
-| 版本 | agent 數 | 請求次數 | 總 tokens | 相對 A |
-|---|---|---|---|---|
-| A 單一 agent | 1 | 2 | 1,356 | 1× |
-| B 依角色硬拆 | 4 | 28 | 13,212 | 約 9.7× |
-| C 平行查證＋審查 | 4 | 28 | 14,116 | 約 10.4× |
+| 版本 | agent 數 | 請求次數 | 總 tokens | 相對 A | 認定的根因 |
+|---|---|---|---|---|---|
+| A 單一 agent | 1 | 2 | 1,427 | 1× | order-api（錯） |
+| B 依角色拆 | 4 | 7 | 2,741 | 約 1.9× | order-api（錯） |
+| C 平行查證＋審查 | 4 | 7 | 3,802 | 約 2.7× | payment-api（錯） |
+| D 固定 workflow | 1 | 1 | 429 | 約 0.3× | order-db-proxy（對） |
 
-<sub>本課實測，來源 `modules/module-05-agent-harness/09_crewai_multiagent.ipynb` Step 4–7；跑一次，重跑數字會略有不同。</sub>
+<sub>本課實測，來源 `modules/module-05-agent-harness/09_multiagent_cost.ipynb` Step 4–8；「認定的根因」由另一個不計成本的評分步驟抽出。溫度 0、同一台機器重跑結果相同，換硬體或 Ollama 版本可能略有不同。</sub>
+
+本課舊版用 CrewAI 做 A、B、C 三版，量到 B 約 9.7 倍、C 約 10.4 倍，各 28 次請求。同樣的拆法換成 LangGraph 直接組，倍數降到 2～3 倍：差距主要來自框架替每個 agent 加的 prompt 與來回，不是「多 agent」本身。舊版的評分只檢查答案裡有沒有出現 order-db-proxy 和連線池，所以寫成「三版都找對」；改成抽出「認定的根因」再比對之後，3B 在 A、B、C 都沒有指對。
 
 **圖 9-6　同一件事，agent 越多，token 以倍數成長**
 
@@ -151,17 +154,18 @@ flowchart LR
   subgraph big["Anthropic 研究系統（2025-06）"]
     C1["聊天 1×"] --> C2["單 agent 約 4×"] --> C3["多 agent 約 15×"]
   end
-  subgraph small["本課實測（CrewAI、3B）"]
-    A["A 單一 agent<br/>1,356"] --> B["B 依角色硬拆<br/>約 9.7×"]
-    A --> C["C 平行查證＋審查<br/>約 10.4×"]
+  subgraph small["本課實測（LangGraph、3B）"]
+    A["A 單一 agent<br/>1,427"] --> B["B 依角色拆<br/>約 1.9×"]
+    A --> C["C 平行查證＋審查<br/>約 2.7×"]
+    A --> D["D 固定 workflow<br/>約 0.3×"]
   end
   classDef accent fill:#2251FF,stroke:#2251FF,color:#FFFFFF
   class C3 accent
 ```
 
-<sub>資料來源：Anthropic〈How we built our multi-agent research system〉（2025-06-13）；本課實測見 `09_crewai_multiagent.ipynb`。兩組數字來自不同系統與任務，不可混成同一個倍數。</sub>
+<sub>資料來源：Anthropic〈How we built our multi-agent research system〉（2025-06-13）；本課實測見 `09_multiagent_cost.ipynb`。兩組數字來自不同系統與任務，不可混成同一個倍數。</sub>
 
-兩組數字要分開讀：約 15 倍是 Anthropic 大型研究系統的數字，約 10 倍是本課單次小任務實測，都可以引用，但不能合併成一個數字。更重要的是讀出 B 和 C 的差別。兩者幾乎一樣貴，但 **B 沒有買到東西**：主管 agent 看不到原始資料，只能相信三份摘要，任何一份抄錯，結論跟著錯。**C 買到了東西**：每條線索同時查、各自的 context 乾淨，再由審查者挑出沒有證據支撐的結論。A 說明了另一件事：問題小、工具少的時候，一個 agent 就夠了。
+兩組數字要分開讀：約 15 倍是 Anthropic 大型研究系統的數字，2～3 倍是本課單次小任務實測，都可以引用，但不能合併成一個數字。這次實測讀出三件事。第一，**拆得越多越貴，框架還會再放大倍數**，比較框架時要量，不要只看範例好不好寫。第二，**在 3B 上，B 和 C 都沒有買到正確答案**：B 的主管看不到原始資料，只能相信三份摘要；C 的查證員把 0.6% 讀成超過 2%，審查者照單全收。多一層同樣大小的模型來審查，不會讓推理變好；C 的好處（平行、乾淨的 context、獨立審查）要在模型夠強、每條線索要查很久時才兌現。第三，**D 最便宜也答對了**，因為判斷寫在程式裡；代價是它只處理清單上有的故障。A 說明了另一件事：問題小、工具少的時候，一個 agent 成本最低，答錯時先換模型或把判斷寫成規則，而不是加 agent。
 
 Anthropic 也指出多 agent 適合與不適合的情境：適合廣度優先、可平行的研究類任務，資訊量超過單一 context、工具很多；不適合所有 agent 都需要共享同一份 context 的任務，以及大多數寫程式的任務。LangChain 的官方比較從另一個角度佐證成本：同一個單次請求，Subagents 模式要 4 次模型呼叫，Handoffs、Skills、Router 各 3 次，因為每一步都要經過主 agent 轉手。
 
@@ -207,6 +211,8 @@ flowchart TB
 ```
 
 <sub>資料來源：本課整理；依 Anthropic〈Building multi-agent systems: When and how to use them〉（2026-01-23）、Cognition〈Multi-Agents: What's Actually Working〉（2026-04-22）與投影片「什麼時候才切成多個 agent」。</sub>
+
+要分清楚的是：這裡反對的是**由模型臨場分派、靠文字摘要轉手**的職能 agent。在 workflow 裡按步驟或職能切節點完全是另一回事，n8n、Dify 這類工具的「分類 → 分派 → 草擬 → 人工審核」流程就是這樣設計的：流程由人事先畫好，節點之間傳的是結構化欄位，每個節點的 prompt、模型與憑證各自獨立，可以分開測試、分開稽核。流程事先已知時，這種切法是正確做法（第 7 章的 workflow 判準）；本章的判準只適用於開放式、需要把多種證據放在一起推理的調查任務。模組五 `09_multiagent_cost` 把兩者放在同一題比較：版本 D 把 502 runbook 寫成固定流程，判斷交給程式，模型只寫結論。
 
 這不表示 supervisor 這個**概念**被否定了。Anthropic 2026-04-10 的協調模式文章建議大多數情況從 orchestrator-subagent 起步；LangChain 文件也說 subagents 模式適用於多個不同領域。被淘汰的是兩件事：專用的 supervisor graph 函式庫，以及依職能硬切的拓撲。那文件、資料庫、運維這三種能力該放哪？答案在下一節：它們比較像 skills、工具組或 MCP server，而不是 agent。
 
@@ -326,7 +332,7 @@ flowchart LR
 
 <sub>資料來源：本課整理；改繪自投影片「外殼用流程圖，核心用 harness」與模組五 `00_concepts.md` 第 8 節。</sub>
 
-旗艦專案的 `live` 模式就是這張圖的實作。第 8 章的五節點固定圖是外殼；`investigate` 那一格裡，`harness.py` 用 `create_deep_agent` 組出調查核心：三個 skills（`doc-rag`、`text2sql`、`ops-runbook`）、一個唯讀的 `hypothesis-reader` 子 agent（「唯讀查證一個故障假設，回傳證據與反證」）、`AGENTS.md` 記憶，工具全部唯讀並透過 stdio MCP 讀資料。它的 system prompt 寫明「禁止聲稱已執行修復，實際寫入由外層 LangGraph 審批流程處理」，而且最後必須交出 `Diagnosis` 結構；若小模型沒交出結構化結果，程式改用供應商的 JSON schema 重新整理，驗證仍失敗就停止，**不會因此自動放行任何操作**。Deep Agents 的檔案是 checkpoint 內的虛擬檔案，不掛載主機檔案系統，也不提供 shell。
+旗艦專案的 `live` 模式就是這張圖的實作。第 8 章的五節點固定圖是外殼；`investigate` 那一格裡，`diagnosers/agent.py` 用 `create_deep_agent` 組出調查核心：三個 skills（`doc-rag`、`text2sql`、`ops-runbook`）、一個唯讀的 `hypothesis-reader` 子 agent（「唯讀查證一個故障假設，回傳證據與反證」）、`AGENTS.md` 記憶；工具全部唯讀，agent 連上專案的 stdio MCP server，用 `list_tools` 載入（`diagnosers/mcp_tools.py` 把 MCP 工具轉成 function calling 工具）。它的 system prompt 寫明「禁止聲稱已執行修復，實際寫入由外層 LangGraph 審批流程處理」，而且最後必須交出 `Diagnosis` 結構；若小模型沒交出結構化結果，程式改用供應商的 JSON schema 重新整理，驗證仍失敗就停止，**不會因此自動放行任何操作**。Deep Agents 的檔案是 checkpoint 內的虛擬檔案，不掛載主機檔案系統，也不提供 shell。
 
 這個架構和課綱原本的「Supervisor → DocAgent／DBAgent／OpsAgent」對照，差別一目了然。原本的三個職能 agent，現在是三個 skill 加一組 MCP 工具；原本 OpsAgent 的寫入，現在是外層固定圖的 approve → execute → verify；原本 supervisor 的路由，現在交給單一 agent 自己判斷，必要時依假設開唯讀子 agent。Postgres checkpointer、人工審批、tracing 這些工程元素全部保留，只是換了位置。
 
@@ -385,9 +391,9 @@ flowchart LR
 - Deep Agents harness（skills、AGENTS.md、log-checker 子 agent、`interrupt_on`、小模型瘦身）：[`06_harness.ipynb`](../../modules/module-05-agent-harness/06_harness.ipynb)
 - OpenAI Agents SDK：[`07_openai_agents_sdk.ipynb`](../../modules/module-05-agent-harness/07_openai_agents_sdk.ipynb)
 - Claude Agent SDK：[`08_claude_agent_sdk.ipynb`](../../modules/module-05-agent-harness/08_claude_agent_sdk.ipynb)
-- 多 agent 三種拆法實測：[`09_crewai_multiagent.ipynb`](../../modules/module-05-agent-harness/09_crewai_multiagent.ipynb)
+- 多 agent 四種拆法實測：[`09_multiagent_cost.ipynb`](../../modules/module-05-agent-harness/09_multiagent_cost.ipynb)
 - 框架行數與控制權對照：[`10_framework_map.ipynb`](../../modules/module-05-agent-harness/10_framework_map.ipynb)
-- 旗艦專案的 harness 核心：[`oncall_agent/harness.py`](../../projects/incident-autonomous-agent/oncall_agent/harness.py)、[`skills/ops-runbook/SKILL.md`](../../projects/incident-autonomous-agent/skills/ops-runbook/SKILL.md)
+- 旗艦專案的 harness 核心：[`oncall_agent/diagnosers/agent.py`](../../projects/incident-autonomous-agent/oncall_agent/diagnosers/agent.py)、[`skills/ops-runbook/SKILL.md`](../../projects/incident-autonomous-agent/skills/ops-runbook/SKILL.md)
 - 投影片 PDF：[`deck.pdf`](../slides/deck/deck.pdf)（模組五 520–527、540–545、553 頁）
 - Anthropic：〈Effective context engineering for AI agents〉（2025-09-29）、〈Equipping agents for the real world with Agent Skills〉（2025-10-16）、〈How we built our multi-agent research system〉（2025-06-13）、〈Scaling Managed Agents〉（2026-04-08）
 - claude.com：〈Building multi-agent systems: When and how to use them〉（2026-01-23）、〈Multi-agent coordination patterns〉（2026-04-10）

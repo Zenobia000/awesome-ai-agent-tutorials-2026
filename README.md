@@ -53,12 +53,12 @@ uv run --no-sync jupyter lab modules/module-01-llm-local
 接著進入 [M5：打造 Agent](modules/module-05-agent-harness/)，或按下方路線補齊基礎。進入需要 embedding 的練習前，再執行 `ollama pull bge-m3`。
 
 <details>
-<summary><strong>安裝、硬體與相容環境</strong></summary>
+<summary><strong>安裝與硬體</strong></summary>
 
 - Python 宣告支援 3.11+；實際驗證版本見各模組 README。首次安裝與模型下載需要網路及磁碟空間。
 - 多數練習可使用 CPU；速度與可載入的模型取決於記憶體及硬體。M6 微調建議使用 GPU。
 - 更換模組時，使用對應依賴群組 `m1`～`m8`；跨模組依賴與完整安裝方式見[教材環境說明](modules/README.md#環境)。
-- CrewAI、Opik 使用獨立 `compat` 環境，對應 M5-09、M8-01、M8-04。請依[雙環境說明](modules/README.md#兩個環境主環境與相容環境)安裝。
+- 全課只有一個環境：所有 notebook 都用同一個 `.venv`，依模組加裝對應群組即可。
 - 本機執行不收 API 費；選填雲端 API、雲端算力與付費服務依供應商計費。金鑰請放 `.env`，設定項目見 [.env.example](.env.example)。
 
 </details>
@@ -94,7 +94,7 @@ uv run --no-sync jupyter lab modules/module-01-llm-local
 | [**M2 提示詞與結構化輸出**](modules/module-02-prompt-structured/) | 2h | 好壞 prompt 對照、CoT、結構化輸出、prompt injection 攻防、Text2SQL | Pydantic、SQLite |
 | [**M3 RAG**](modules/module-03-rag/) | 4h | embedding、第一個 RAG、分塊、BM25＋向量＋RRF、重排序、評估、PDF 解析 | Chroma、LlamaIndex、sentence-transformers、PyMuPDF |
 | [**M4 GraphRAG**](modules/module-04-graphrag/) | 2h | 用 LLM 抽三元組、多跳查詢、Cypher、圖 vs 向量實測 | networkx、Neo4j |
-| [**M5 Agent**](modules/module-05-agent-harness/) | 5h | **自己寫 ReAct**、function calling 迴圈、狀態與 checkpoint、人工審批、harness、六種框架對照 | LangGraph、deepagents、OpenAI Agents SDK、Claude Agent SDK、CrewAI |
+| [**M5 Agent**](modules/module-05-agent-harness/) | 5h | **自己寫 ReAct**、function calling 迴圈、狀態與 checkpoint、人工審批、harness、六種框架對照 | LangGraph、deepagents、OpenAI Agents SDK、Claude Agent SDK |
 | [**M6 LoRA 微調**](modules/module-06-lora/) | 2h | 微調 0.5B 小模型、合併權重、匯出給 Ollama、什麼時候不該微調 | PEFT、transformers |
 | [**M7 MCP**](modules/module-07-mcp/) | 1.5h | MCP client、Excel 分析 agent、掛到 Claude Code／Cursor 與安全邊界 | MCP Python SDK |
 | [**M8 評估與求職**](modules/module-08-eval-career/) | 1.5h | LLM 當評審、回歸評估、trace、履歷量化、模擬面試 | Langfuse、Opik |
@@ -130,7 +130,7 @@ uv run --no-sync jupyter lab modules/module-01-llm-local
 
 - **先跑免模型 Demo**：合成故障資料，能看到拒絕、核准及修復驗證的完整結果。
 - **再接 Live 整合**：Ollama／Deep Agents、三個 skills、唯讀子 agent、MCP、Chroma 與 PostgreSQL checkpoint；Neo4j 可選。
-- **用測試確認邊界**：涵蓋重複審批、過期審批、禁用服務與驗證失敗，附[固定情境評估報告](eval_benchmarks/results/incident-demo.json)。
+- **用測試確認邊界**：涵蓋重複審批、過期審批、禁用服務與驗證失敗，附[固定情境評估報告](projects/incident-autonomous-agent/eval/results/incident-demo.json)。
 
 服務操作限定教學模擬環境；可先在本機完成整合實作，再自行接入企業的受控系統。
 

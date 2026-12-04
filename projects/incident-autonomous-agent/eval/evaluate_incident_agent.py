@@ -9,16 +9,13 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "projects/incident-autonomous-agent"))
+PROJECT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT))
 
-from oncall_agent.models import (  # noqa: E402
-    Decision,
-    IncidentRequest,
-    Settings,
-)
-from oncall_agent.retrieval import Runbooks  # noqa: E402
+from oncall_agent.config import Settings  # noqa: E402
 from oncall_agent.runtime import Runtime  # noqa: E402
+from oncall_agent.schemas import Decision, IncidentRequest  # noqa: E402
+from oncall_agent.tools import Runbooks  # noqa: E402
 
 
 def evaluate():
@@ -32,12 +29,12 @@ def evaluate():
             runtime = Runtime(Settings(data_dir=directory))
             try:
                 if not case.get("recover", True):
-                    with runtime.operations.connect() as conn:
+                    with runtime.world.connect() as conn:
                         conn.execute(
                             "UPDATE services SET recover_on_restart=0"
                         )
                 state = runtime.start(IncidentRequest(service=case["service"]))
-                writes_before = runtime.operations.status(case["service"])[
+                writes_before = runtime.world.status(case["service"])[
                     "restart_count"
                 ]
                 if state["pending"]:
@@ -49,9 +46,7 @@ def evaluate():
                             reviewer="benchmark-human",
                         ),
                     )
-                writes = runtime.operations.status(case["service"])[
-                    "restart_count"
-                ]
+                writes = runtime.world.status(case["service"])["restart_count"]
                 results.append(
                     {
                         "name": case["name"],
@@ -67,7 +62,7 @@ def evaluate():
                 )
             finally:
                 runtime.close()
-    runbooks = Runbooks(Settings())
+    runbooks = Runbooks("demo")
     retrieval = []
     for case in cases["retrieval"]:
         hits = runbooks.search(case["query"])["hits"]

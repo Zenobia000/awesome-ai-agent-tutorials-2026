@@ -27,10 +27,10 @@ cd opik
 3. 打開 <http://localhost:5173>。
 4. 讓 Python SDK 連到本機，而不是雲端：
 
-Opik 的 Python 套件裝在**相容環境**（`.venv-compat`，因為它還要求舊版 openai），安裝方式見 [modules/README.md](../../modules/README.md#兩個環境主環境與相容環境)：
+Opik 的 Python 套件在 `m8` 群組（`uv sync --group m8`），跟其他套件同一個環境：
 
 ```bash
-UV_PROJECT_ENVIRONMENT=.venv-compat uv run --no-sync opik configure --use_local
+uv run opik configure --use_local
 ```
 
 或在程式裡：

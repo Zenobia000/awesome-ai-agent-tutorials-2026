@@ -1,71 +1,62 @@
+import json
+from typing import get_args
+
 from fastapi.testclient import TestClient
+
 from oncall_agent.api import create_app
-from oncall_agent.models import Settings
+from oncall_agent.flow.state import Status
 
 
-def test_http_sse_approval_and_replay(runtime):
-    app = create_app(runtime.settings, runtime)
-    with TestClient(app) as client:
+def sse_events(text):
+    for block in text.strip().split("\n\n"):
+        kind, data = block.split("\n", 1)
+        yield (
+            kind.removeprefix("event: "),
+            json.loads(data.removeprefix("data: ")),
+        )
+
+
+def test_http_sse_approval_flow(runtime):
+    with TestClient(create_app(runtime.settings, runtime)) as client:
         assert client.get("/").status_code == 200
-        response = client.post("/api/incidents/stream", json={})
-        assert response.status_code == 200
-        assert "event: state" in response.text
-        assert "awaiting_approval" in response.text
-        import json
+        assert client.get("/health").json()["mode"] == "demo"
 
-        states = [
-            json.loads(block.split("data: ", 1)[1])
-            for block in response.text.strip().split("\n\n")
-            if block.startswith("event: state")
+        response = client.post("/api/incidents/stream", json={})
+        events = list(sse_events(response.text))
+        assert [k for k, _ in events][0] == "incident"
+        assert [d["step"] for k, d in events if k == "step"] == [
+            "investigate",
+            "plan",
         ]
-        state = states[0]
+        state = events[-1][1]
+        assert state["status"] == "awaiting_approval"
+
         identifier = state["incident_id"]
         assert client.get(f"/api/incidents/{identifier}").json()["pending"]
-        decision = {
-            "action_id": identifier,
-            "approved": True,
-            "reviewer": "api-test",
-        }
+        decision = {"action_id": identifier, "approved": True, "reviewer": "t"}
         route = f"/api/incidents/{identifier}/decision"
         assert client.post(route, json=decision).json()["status"] == "verified"
         assert client.post(route, json=decision).status_code == 409
         assert client.get("/api/incidents/missing").status_code == 404
 
 
-def test_bearer_token_and_input_validation(runtime):
-    settings = Settings(api_token="test-only-token")
-    with TestClient(create_app(settings, runtime)) as client:
-        assert client.post("/api/incidents", json={}).status_code == 401
-        headers = {"Authorization": "Bearer test-only-token"}
+def test_input_is_validated(runtime):
+    with TestClient(create_app(runtime.settings, runtime)) as client:
+        bad = client.post("/api/incidents", json={"service": "arbitrary"})
+        assert bad.status_code == 422
+        flag = {"action_id": "x", "approved": "yes", "reviewer": "t"}
         assert (
-            client.post(
-                "/api/incidents",
-                headers=headers,
-                json={"service": "arbitrary"},
-            ).status_code
+            client.post("/api/incidents/x/decision", json=flag).status_code
             == 422
         )
-        response = client.post("/api/incidents", headers=headers, json={})
-        assert response.json()["status"] == "awaiting_approval"
 
 
-def test_console_page_speaks_user_language(runtime):
+def test_page_labels_every_ending_and_works_offline(runtime):
     with TestClient(create_app(runtime.settings, runtime)) as client:
         html = client.get("/").text
-    assert "事故中心" in html
-    # Every backend status needs a plain-language label on the console.
-    for status in [
-        "awaiting_approval",
-        "verified",
-        "denied",
-        "resolved",
-        "manual_review",
-        "blocked",
-        "execution_failed",
-        "verification_failed",
-    ]:
-        assert status in html
-    for phrase in ["等你決定", "已恢復正常", "請找負責人"]:
-        assert phrase in html
-    # The console must work offline: no external assets.
+    # Every status an incident can stop at needs a plain-language ending.
+    passing = {"investigated", "approved", "executed"}
+    for status in set(get_args(Status)) - passing:
+        assert f"{status}:" in html, status
+    # Single offline file: no external assets.
     assert "https://" not in html and "http://" not in html

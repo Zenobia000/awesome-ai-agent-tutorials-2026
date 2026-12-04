@@ -157,7 +157,9 @@ system prompt 裡：                       用到時才讀：
 | 權限或組織邊界 | 不同部門的資料與權限不能共用 |
 
 反模式是「主管 agent → 文件 agent／資料庫 agent／運維 agent」。「502 是不是資料庫連線池滿了？」這個問題同時橫跨文件、指標、日誌，每轉一次手細節就掉一點，主管看不到原始資料只能相信摘要。
-多 agent 也一定比較貴：每多一個 agent 就多一份 system prompt 和好幾輪請求。官方文件引用的數字是單一 agent 的 3～15 倍；09 本機實測也是將近 10 倍。
+多 agent 也一定比較貴：每多一個 agent 就多一份 system prompt 和好幾輪請求。官方文件引用的數字是單一 agent 的 3～15 倍；09 用 LangGraph 本機實測，依角色拆約 1.9 倍、平行查證＋審查約 2.7 倍（舊版用 CrewAI 量到約 10 倍，多出來的是框架開銷），而且在 3B 上兩者都沒有比單一 agent 答得更對。
+
+**流程事先已知就不要交給 agent。** 上面的反模式指的是「模型臨場分派、靠摘要轉手」的職能 agent。n8n、Dify 這類 workflow 把流程按步驟、職能切成節點是正確做法：流程由人畫好，節點之間傳結構化欄位，判斷寫成程式。09 的版本 D 把 502 runbook 寫成固定流程，只用一次模型呼叫就答對；代價是只處理清單上有的故障。
 
 ## 8. 流程圖外殼＋harness 核心
 
@@ -186,7 +188,7 @@ system prompt 裡：                       用到時才讀：
 | deepagents | 工具、skills、設定 | 完整 harness（底層是 LangGraph） | 調查型任務的 harness 核心 |
 | OpenAI Agents SDK | Agent 設定、工具 | Runner、guardrail、審批、agent 當工具 | OpenAI 生態、要 guardrail |
 | Claude Agent SDK | 設定、權限回呼、hooks、MCP 工具 | 整個 Claude Code harness | 通用 agent；綁定 Claude 模型 |
-| CrewAI | 角色、任務 | 任務排程、平行任務 | 確定要多 agent 時快速搭 |
+| CrewAI（本課只介紹） | 角色、任務 | 任務排程、平行任務 | 想用角色分工快速做原型 |
 
 ## 10. 常見的坑
 
