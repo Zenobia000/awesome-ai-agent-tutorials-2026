@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>多 agent 實測：四種拆法</title>
+<link rel="stylesheet" href="../assets/base.css"><script src="../assets/vendor/rough.js"></script><script src="../assets/draw.js"></script>
+<style>
+.hands{position:absolute;right:110px;top:34px;font-size:22px;line-height:1.4;color:var(--muted);padding:3px 14px;border:2px solid var(--grey)}
+.hands b{font-weight:400;color:var(--ver);margin-right:12px}
+.hands code{font-family:"JetBrains Mono",monospace;font-size:22px}
+.v{position:absolute;text-align:center;font-size:26px;width:200px}
+.nm{position:absolute;text-align:center;font-size:24px;line-height:1.35;width:230px;margin-left:-15px}
+.nm span{display:block;font-size:22px;color:var(--muted)}
+.vd{position:absolute;left:1180px;width:640px;font-size:24px;line-height:1.4}
+.vd .h{font-size:27px;margin-bottom:2px}
+</style></head><body><div class="slide">
+  <div class="hands"><b>動手</b><code>modules/module-05-agent-harness/09_multiagent_cost.ipynb</code></div>
+  <h1>多 agent 何時值得拆：實測四種寫法</h1>
+  <p class="lead" style="width:1700px">同一題「下單一直 502，找根因」做四版：拆得越多越貴，在 3B 上也沒有答得更對。</p>
+
+  <div class="abs lbl mut" style="left:110px;top:290px">總 tokens <span class="tag">本課實測</span></div>
+  <div class="v" style="left:190px;top:0" id="va">1,427</div>
+  <div class="v" style="left:410px;top:0" id="vb">2,741</div>
+  <div class="v" style="left:630px;top:0" id="vc">3,802</div>
+  <div class="v" style="left:850px;top:0" id="vd">429</div>
+  <div class="nm" style="left:190px;top:752px">A 單一 agent<span>2 次請求・根因錯</span></div>
+  <div class="nm" style="left:410px;top:752px">B 依角色拆<span>7 次請求・根因錯</span></div>
+  <div class="nm" style="left:630px;top:752px">C 平行查證＋審查<span>7 次請求・根因錯</span></div>
+  <div class="nm" style="left:850px;top:752px">D 固定 workflow<span>1 次請求・根因對</span></div>
+
+  <div class="vd" style="top:285px"><div class="h ind">A：一個 agent 成本最低</div>答錯時先換模型或補規則，不是加 agent。</div>
+  <div class="vd" style="top:410px"><div class="h ver">B：依職能切，是反模式</div>主管看不到原始資料，只能信三份摘要。</div>
+  <div class="vd" style="top:535px"><div class="h mus">C：好處要模型夠強才兌現</div>查證員把 0.6% 讀成超過 2%，審查者照單全收。</div>
+  <div class="vd" style="top:660px"><div class="h" style="color:#2f7d4f">D：流程已知就寫成 workflow</div>判斷寫在程式裡；只處理清單上有的故障。</div>
+
+  <div class="src" style="left:110px;top:858px;width:1700px">本課實測：LangGraph＋本機 qwen2.5:3b、溫度 0，跑一次；B 約 A 的 1.9 倍、C 約 2.7 倍、D 約 0.3 倍。舊版用 CrewAI 量到約 10 倍，多出來的是框架開銷。大型系統的倍數見「多 agent 的代價：token 約 15 倍」那頁。</div>
+  <div class="read"><em>怎麼讀：</em>柱子越高越貴；名稱下方標出認定的根因對不對。拆的理由見「什麼時候才切成多個 agent」那頁。</div>
+</div><svg class="rough" id="r" width="1920" height="1080"></svg>
+<script>const D=Draw('r');const S=D.C;
+const BASE=740,H=400,MAX=4000,W=140;
+const data=[[1427,'#d9e1ee',S.ind,'va',200],[2741,'#f7d6cf',S.ver,'vb',420],[3802,'#f7e7c0','#b98a12','vc',640],[429,'#d7eadc','#2f7d4f','vd',860]];
+data.forEach(([v,f,s,id,x])=>{const h=H*v/MAX;
+  D.rect(x+20,BASE-h,W,h,f,{fillStyle:'solid',stroke:s,strokeWidth:2.6});
+  document.getElementById(id).style.top=(BASE-h-44)+'px';});
+D.line(160,BASE,1080,BASE,{strokeWidth:2.6});
+D.ci(1150,307,24,'#d9e1ee',{stroke:S.ind,strokeWidth:2.4});
+D.cross(1150,432,16);
+D.ci(1150,557,24,'#f7e7c0',{stroke:'#b98a12',strokeWidth:2.4});
+D.ci(1150,682,24,'#d7eadc',{stroke:'#2f7d4f',strokeWidth:2.4});
+</script></body></html>
