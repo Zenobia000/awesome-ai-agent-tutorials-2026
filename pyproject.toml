@@ -53,3 +53,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["course_utils"]
+
+[tool.ruff.lint.isort]
+# The flagship package is first-party even when ruff runs from the repo root (CI).
+known-first-party = ["oncall_agent"]

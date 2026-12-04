@@ -13,12 +13,13 @@ import asyncio
 import json
 import os
 
-from course_utils.llm import primary_endpoint
 from deepagents import create_deep_agent
 from deepagents.backends import StateBackend
 from deepagents.backends.utils import create_file_data
 from langchain.agents.structured_output import ToolStrategy
 from langchain_openai import ChatOpenAI
+
+from course_utils.llm import primary_endpoint
 
 from ..config import ROOT
 from ..schemas import Diagnosis

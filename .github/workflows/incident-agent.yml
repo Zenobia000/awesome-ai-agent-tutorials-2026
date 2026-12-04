@@ -46,6 +46,6 @@ jobs:
         run: >-
           uvx ruff check --select E,F,I --line-length 79
           projects/incident-autonomous-agent/oncall_agent
-          projects/incident-autonomous-agent/mcp_servers
+          projects/incident-autonomous-agent/mcp_server.py
           projects/incident-autonomous-agent/tests
           projects/incident-autonomous-agent/eval/evaluate_incident_agent.py
