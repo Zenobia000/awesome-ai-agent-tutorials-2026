@@ -145,6 +145,60 @@ uv run --no-sync jupyter lab
 > `uv run` 的意思是「用 `.venv` 裡的 Python 來執行後面的指令」，所以不需要手動 activate 環境。
 > 加 `--no-sync` 是告訴 uv 不要檢查或調整環境，直接執行。不加也可以，但 uv 會先花時間比對鎖檔，並補裝預設群組。
 
+## 啟動與切換環境
+
+uv 沒有「切換環境」的指令，**它是看你目前所在的資料夾，決定用哪個環境**：每個專案各有自己的 `.venv`，你 `cd` 到哪個專案，`uv run` 就用那個專案的 `.venv`。所以切換環境就是切換資料夾。
+
+### 做法一：不 activate，一律用 `uv run`（推薦）
+
+```powershell
+cd D:\path\to\awesome-ai-agent-tutorials-2026
+uv run --no-sync python -V          # uses this repo's .venv
+
+cd D:\path\to\other-project
+uv run python -V                    # uses other-project's .venv
+```
+
+不用記自己現在在哪個環境，也不會忘記 deactivate。人在別的資料夾時，可以用 `--project` 指定要用哪個專案的環境：
+
+```powershell
+uv run --no-sync --project D:\path\to\awesome-ai-agent-tutorials-2026 python -V
+```
+
+### 做法二：傳統的 activate／deactivate
+
+想直接打 `python`、`jupyter`，前面不加 `uv run`，就手動啟用：
+
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+# Prompt turns into (ai-agent-tutorials-2026) PS D:\...>
+python -V                           # now the .venv python
+jupyter lab
+deactivate                          # leave the environment
+```
+
+```bash
+# macOS / Linux / WSL
+source .venv/bin/activate
+deactivate
+```
+
+要換到另一個專案的環境：先 `deactivate`，再到那個專案裡 activate。
+
+### 確認現在用的是哪個環境
+
+```bash
+python -c "import sys; print(sys.prefix)"                     # path should end with .venv
+uv run --no-sync python -c "import sys; print(sys.prefix)"
+```
+
+### 容易混淆的地方
+
+- **activate 了 A 專案，卻在 B 專案裡跑 `uv run`**：uv 會用 B 的 `.venv`，並印出警告說兩者不一致。要強制用目前 activate 的那個環境，加 `--active`。
+- **activate 不會幫你裝套件**：套件還是要靠 `uv sync` 安裝，activate 只是讓 `python` 這個指令指向 `.venv`。
+- **想換 Python 版本**：不需要另外開環境，直接 `uv sync --locked --all-groups --python 3.12` 重建 `.venv`。
+
 ## 群組怎麼運作（最容易誤會的地方）
 
 ### `uv sync` 是「設成」，不是「加裝」
@@ -207,6 +261,10 @@ uv sync --locked --group m3 --inexact
 |---|---|
 | 開 JupyterLab | `uv run --no-sync jupyter lab` |
 | 用環境跑一支 Python 檔 | `uv run --no-sync python 檔名.py` |
+| 啟用環境（PowerShell） | `.\.venv\Scripts\Activate.ps1` |
+| 啟用環境（Bash） | `source .venv/bin/activate` |
+| 離開環境 | `deactivate` |
+| 看現在用哪個 Python | `python -c "import sys; print(sys.prefix)"` |
 | 看環境裡裝了什麼 | `uv pip list` |
 | 加裝某一組、不刪其他 | `uv sync --locked --group mN --inexact` |
 | 裝回全部 | `uv sync --locked --all-groups` |
@@ -233,6 +291,9 @@ Ollama 沒開。原生安裝的話打開 Ollama 程式；Docker 的話到 `infra
 
 **雲端 API 回 400**
 看 `.env.example` 裡的註解：GPT-5 系列不收 `max_tokens`／`temperature`；DeepSeek 不支援 `json_schema` 結構化輸出。
+
+**PowerShell 執行 `Activate.ps1` 出現「因為這個系統上已停用指令碼執行」**
+Windows 預設不讓 PowerShell 跑腳本。執行一次 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`，只影響你自己的帳號。或者不 activate，改用 `uv run`。
 
 **JupyterLab 裡的 kernel 不是 `.venv` 的 Python**
 一律用 `uv run --no-sync jupyter lab` 啟動，不要用電腦上另外裝的 jupyter。
