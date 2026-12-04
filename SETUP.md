@@ -110,7 +110,7 @@ ollama pull bge-m3          # embedding model, needed from M3 (RAG)
 ```powershell
 cd infra
 Copy-Item .env.example .env          # Bash: cp -n .env.example .env
-docker compose --profile m1 up -d
+docker compose --profile m1 up -d    # CPU only; with an NVIDIA GPU see "確認有沒有用到 GPU" below
 docker compose exec ollama ollama pull qwen2.5:3b
 docker compose exec ollama ollama pull bge-m3
 cd ..
@@ -123,6 +123,48 @@ curl http://localhost:11434/api/version
 ```
 
 有回傳版本號就是活著。
+
+### 確認有沒有用到 GPU（有獨立顯卡的人做）
+
+沒有獨立顯卡可以跳過，Ollama 會自動用 CPU，`qwen2.5:3b` 在一般筆電上也跑得動，只是比較慢。
+
+Ollama 預設會不會用 GPU，看你的跑法：
+
+| 跑法 | 預設用 GPU 嗎 |
+|---|---|
+| A. 原生安裝 | **會**。自動偵測 NVIDIA（CUDA）、AMD（ROCm）、Apple 晶片（Metal），沒偵測到才用 CPU |
+| B. Docker，只跑 `docker compose --profile m1 up -d` | **不會**。容器預設看不到顯卡 |
+| B. Docker，多疊 `compose.gpu.yml` | **會**（NVIDIA 卡；macOS 的 Docker 拿不到 GPU） |
+
+Docker 要用 NVIDIA 顯卡，在 `infra/` 改用這條啟動：
+
+```bash
+docker compose -f compose.yml -f compose.gpu.yml --profile m1 up -d
+```
+
+**檢查方法**：模型要先被叫過一次、載入記憶體，才看得到它跑在哪裡。
+
+```bash
+# 1. Load the model with one question
+ollama run qwen2.5:3b "hi"                                   # A. native
+docker compose exec ollama ollama run qwen2.5:3b "hi"        # B. Docker (inside infra/)
+
+# 2. See where it runs
+ollama ps                                                    # A. native
+docker compose exec ollama ollama ps                         # B. Docker (inside infra/)
+```
+
+看 `PROCESSOR` 那一欄：
+
+| 顯示 | 意思 | 怎麼辦 |
+|---|---|---|
+| `100% GPU` | 整個模型都在顯卡上 | 正確，不用做什麼 |
+| `100% CPU` | 沒用到顯卡 | Docker 版：改用上面疊 `compose.gpu.yml` 的指令。原生版：更新顯卡驅動後重開 Ollama |
+| `30%/70% CPU/GPU` 這類 | 顯存不夠，模型被拆到兩邊 | 換小一點的模型，或量化程度更高的版本 |
+
+也可以在模型回答時另開一個視窗跑 `nvidia-smi`（NVIDIA 卡），看 GPU 使用率有沒有跳上去、清單裡有沒有 `ollama`。
+
+模型大小和顯存怎麼估，見 [看懂模型與顯卡](docs/model-basics/README.md)。
 
 ## 第 4 步：驗證，然後開 JupyterLab
 
@@ -282,6 +324,9 @@ VS Code 使用者：打開 notebook 後，右上角選 kernel，選 `.venv` 裡�
 
 **`Connection refused`／連不到 `localhost:11434`**
 Ollama 沒開。原生安裝的話打開 Ollama 程式；Docker 的話到 `infra/` 跑 `docker compose --profile m1 up -d`。用 `curl http://localhost:11434/api/version` 確認。
+
+**有獨立顯卡，模型回答卻很慢**
+多半是沒用到 GPU。照第 3 步「確認有沒有用到 GPU」跑 `ollama ps`，`PROCESSOR` 顯示 `100% CPU` 就是這個問題；Docker 版最常見的原因是啟動時沒疊 `compose.gpu.yml`。
 
 **`model "qwen2.5:3b" not found`**
 模型還沒下載。執行 `ollama pull qwen2.5:3b`（Docker 版：`docker compose exec ollama ollama pull qwen2.5:3b`）。
