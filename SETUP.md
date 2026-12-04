@@ -85,7 +85,7 @@ cp -n .env.example .env
 想改用雲端模型（比較快、比較聰明），只要填一個值：
 
 ```ini
-CLOUD_API_KEY=你的金鑰        # 預設連 DeepSeek；換 OpenAI 要一併改 CLOUD_BASE_URL、CLOUD_MODEL
+CLOUD_API_KEY=你的金鑰        # 預設連 OpenAI（gpt-4.1-mini）。改走 DeepSeek 要一併改 CLOUD_BASE_URL、CLOUD_MODEL
 ```
 
 填了金鑰就會優先走雲端，雲端失敗時自動退回本機。其他欄位（`OPENAI_API_KEY`、`LANGFUSE_*`…）都是選填，沒填的 notebook 段落會自動跳過。
