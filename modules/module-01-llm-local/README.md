@@ -32,7 +32,7 @@ notebook 從本資料夾開啟（`01_tokens` 讀的是相對路徑 `data/one_pie
 雲端金鑰都是選填，放在 `.env`：`OPENAI_API_KEY`（04、06、07、08）、`OPENROUTER_API_KEY`、`DEEPSEEK_API_KEY`、`ANTHROPIC_API_KEY`（07、08）。沒填的步驟會印出說明並略過，notebook 照樣能跑完。
 
 雲端模型（2026-11）：文字一律用 `gpt-5.4-nano`（推理模型，不收 `max_tokens`、要寫 `max_completion_tokens`；`temperature` 只在 `reasoning_effort="none"` 時可調），每本只在一個變數定義；轉錄用 `gpt-transcribe`；語音合成沿用 `gpt-4o-mini-tts`（官方已公告 2027-01-06 停用，`audio.speech` 尚無後繼模型）。
-`06` 生成的圖片和語音已存在 `data/`（`gen_ship.jpg`、`luffy_line.mp3`），檔案存在就不會重打 API；想自己生成就先刪掉檔案。
+`06` 用到的圖片和語音已存在 `data/`：`gen_ship.jpg` 是生成的圖，`luffy_line.mp3` 是動畫第 1033 集魯夫的日語原聲（「海賊王に、俺はなる！」）。檔案存在就不會重打 API；刪掉 `luffy_line.mp3` 會改用 TTS 唸同一句。
 Hugging Face 的下載預設存在 `~/.cache/huggingface`，磁碟不夠就在 `.env` 設 `HF_HOME` 指到大磁碟；`hf cache ls` 看各模型佔多少空間（`02` 有示範）。
 
 ## 已存的輸出

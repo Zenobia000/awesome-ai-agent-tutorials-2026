@@ -4,6 +4,19 @@
 
 > **對應教材**：[模組一 `module-01-llm-local`](../../modules/module-01-llm-local/)。先讀 [`00_concepts.md`](../../modules/module-01-llm-local/00_concepts.md)，再跑 `01_tokens` 到 `08_litellm_and_cost` 共 8 本（Lab 1 是 `05_dual_track`）。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組一（1xx 頁）。
 
+> **課前影片（5 分鐘）**：讀這一章之前，先看 howie和小能熊〈[300 秒搞懂 LLM 原理](https://www.youtube.com/watch?v=gLXSJyf5C6I)〉（2026-10，中文旁白，用語偏中國大陸）。影片用「猜下一個詞」一條線串起整章，看完再讀，每一節都能對上一段畫面：
+>
+> | 影片段落 | 本章對應 |
+> |---|---|
+> | 0:00 猜下一個詞、一個詞一個詞接龍 | [1.4](#14-語言模型是詞表上的-softmax-分類器生成是把它跑成迴圈) |
+> | 0:46 挑詞不總挑最高、溫度旋鈕 | [1.5](#15-溫度只管抽樣的隨機性不管答案對錯) |
+> | 0:57 聊天機器人是在續寫一份劇本 | [1.8](#18-模型是無狀態的函數記得對話靠每次重送整段歷史) |
+> | 1:11 把文字切成 Token | [1.2](#12-文字進模型前要先切成-token計費與-context-上限都按-token-算) |
+> | 1:37 編號換成向量、國王與女王 | [1.3](#13-embedding-就是查表和你用過的-nnembedding-是同一個東西) |
+> | 2:13 注意力：Query、Key、Value | [1.6](#16-attention-用依內容決定權重的加權平均取代-rnn-的單一向量) |
+> | 2:41 MLP、一層疊一層的 Transformer | [1.7](#17-transformer-一層只多了-attention代價是-context-越長成本平方成長) |
+> | 3:32 參數、訓練、反向傳播、RLHF | [1.9](#19-聊天模型是遷移學習的產物先學接龍再學聽話) |
+
 ---
 
 ## 1.1 模型缺三樣東西，Agent 是用迴圈和工具把它們補上
@@ -532,6 +545,7 @@ LLM 是一個類別數等於詞表大小的 softmax 分類器，生成就是把�
 
 **論文與延伸閱讀**
 
+- howie和小能熊〈300 秒搞懂 LLM 原理〉（YouTube，5 分鐘）：本章的課前影片，見開頭對照表
 - Vaswani et al.（2017）〈Attention Is All You Need〉，arXiv:1706.03762
 - Liu et al.（2023）〈Lost in the Middle: How Language Models Use Long Contexts〉，arXiv:2307.03172
 - Jay Alammar〈The Illustrated Transformer〉與〈Visualizing A Neural Machine Translation Model〉：Q/K/V 與 RNN 瓶頸的經典圖解
