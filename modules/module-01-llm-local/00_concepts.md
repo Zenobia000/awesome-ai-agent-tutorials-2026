@@ -55,7 +55,7 @@ BPE（Byte Pair Encoding）的想法很樸素：**哪兩個片段最常黏在一
 - **計費和 context 上限都按 token 算。** 同一段文字在不同模型上的 token 數不同；估費用要用該模型自己的 tokenizer 數。
 - **模型看不到字母。** `strawberry` 被切成 `st` `raw` `berry`，所以「有幾個 r」容易數錯。
 - **數字被切得很碎。** 有的詞表三位一組、有的一位一格，這是模型算術不穩的原因之一。要算數就交給工具。
-- **對話格式也吃 token。** `messages` 會被 chat template 攤平成一段文字，加上 `<|im_start|>` 這類特殊 token。
+- **對話格式也吃 token。** `messages` 會被 chat template 攤平成一段文字，加上 `<|im_start|>` 這類特殊 token。Lab 1-02 先送過對話。攤平、特殊 token 留到 Lab 1-07，不放在第一本的切詞練習裡。
 
 ## 2. 下一個 token 預測：一個超大的分類器
 
@@ -70,10 +70,18 @@ token id ──查表──▶ 向量（embedding） ──▶ N 層 Transformer
           影像分類：像素 ──────────────▶ CNN／ViT ────────────▶ 分類頭 ──▶ logits（類別數）──softmax──▶ 機率
 ```
 
-- **embedding 就是查表。** 模型第一層是一張「詞表大小 × 向量寬度」的表，token id 是幾號就取第幾列，沒有任何計算。
+- **embedding 就是查表。** 模型第一層是一張「詞表大小 × 向量寬度」的表，token id 是幾號就取第幾列，沒有任何計算。一個 token 一條向量，接著拿去猜下一個字。
 - **輸出是 logits。** 每個位置都會得到一個長度＝詞表大小（十幾萬）的分數向量；生成時只用最後一個位置。
 - **softmax 把分數變機率。** 跟影像分類最後一層完全一樣，只是類別有十幾萬個。
 - **訓練目標就是分類的交叉熵。** 拿網路上的文字，每個位置都問「下一個 token 是誰」，答錯就扣分。沒有人標註，文字本身就是答案，這叫自監督。
+
+### Embedding model：把一串 token 收成一條向量
+
+聊天模型裡的查表，是一個 token 一條向量，然後繼續算下一個字。
+
+**Embedding model** 是另一個模型。它也先把文字切成一串 token，每個 token 變成向量，但最後把這一串收成**一條**向量交出來。它不寫回答。
+
+這條向量用來量距離：兩段文字意思越近，向量越近。搜尋文件、模組 3 的 RAG 用的就是它。這門課先用 OpenAI 的 `text-embedding-3-small`；沒有金鑰、或不想付費，再改用本機的 `bge-m3`。兩種向量長度不同，不能放進同一座索引。
 
 生成時把這件事放進迴圈：猜一個 → 接到後面 → 再猜一個，直到猜出結束 token 或達到長度上限。
 `transformers` 的 `model.generate()`、Ollama、各家 API 背後都是這個迴圈，只是加了快取（KV cache，不用每次從頭算）和抽樣策略。
@@ -132,7 +140,7 @@ out     = weights @ V              # 按權重把 V 加起來
 - **多頭**（multi-head）：同時做好幾組 Q/K/V，各自學不同的「看法」（有的看語法、有的看指代），最後接起來。
 - **一層 Transformer** ＝ attention（跟別的 token 交換資訊）＋ MLP（每個 token 自己想一想），各自加回原本的輸入（殘差），再加 LayerNorm。Qwen2.5-0.5B 疊了 24 層。
 
-`03_next_token.ipynb` 會用 `output_attentions=True` 畫出真實模型某一層的權重表。你會看到右上角全白（遮罩），也會看到很多 token 都在看第一個 token：這叫 attention sink，是模型「沒什麼要看時」的預設去處。
+`08_next_token.ipynb` 會用 `output_attentions=True` 畫出真實模型某一層的權重表。你會看到右上角全白（遮罩），也會看到很多 token 都在看第一個 token：這叫 attention sink，是模型「沒什麼要看時」的預設去處。
 
 ### 為什麼 context 越長越貴：O(N²)
 
@@ -162,7 +170,7 @@ ChatGPT 看起來記得你，是因為 app 每次都把整段對話歷史一起�
 
 後果：
 
-- **對話越長，每次送出的 token 越多**，成本和延遲一起上升。`04_chat_api.ipynb` 會把每一輪的 `prompt_tokens` 畫出來。
+- **對話越長，每次送出的 token 越多**，成本和延遲一起上升。`02_chat_api.ipynb` 會把每一輪的 `prompt_tokens` 畫出來。
 - **歷史超過 context 上限就得取捨**：只留最近幾輪、把舊對話摘要、或把重要事實存到外部（模組 5 的 agent 記憶）。
 - **三種角色**：`system` 放整段對話都要遵守的規則，`user` 是使用者這一輪說的話，`assistant` 是模型之前的回答（由你重送）。
 
@@ -184,7 +192,9 @@ ChatGPT 看起來記得你，是因為 app 每次都把整段對話歷史一起�
 
 ## 7. Hugging Face 生態系：開放模型從哪裡來
 
-前面提到的 Qwen tokenizer、Qwen2.5-0.5B 模型，都是從 Hugging Face 下載的。它對開放模型的角色，就像 GitHub 對程式碼。
+這一節配合 Lab 1-07，排在 API 那幾本（Lab 1-02 到 Lab 1-06）之後。學生先用 API 對話，再回來下載權重。
+
+前面提到的 Qwen tokenizer、Qwen2.5-0.5B 模型，都是從 [Hugging Face](https://huggingface.co) 下載的。它對開放模型的角色，就像 GitHub 對程式碼。2026 年 9 月 Nvidia 簽約收購它（約 129.3 億美元），預計 2027 年上半年交割，到 2026 年 12 月還沒完成，使用方式不變。
 
 **怎麼來的**：Hugging Face 2016 年成立時做的是給青少年聊天的機器人 App。2018 年 Google 發表 BERT，他們把它移植到 PyTorch 並開源（`pytorch-pretrained-bert`），
 意外成為研究者最常用的版本；這個專案後來改名 `transformers`，納入幾百種架構。公司也順勢轉型：做一個讓大家上傳、下載模型的平台（Hub），再陸續補上資料集、線上 demo 和訓練工具。
@@ -196,13 +206,13 @@ ChatGPT 看起來記得你，是因為 app 每次都把整段對話歷史一起�
 | 元件 | 做什麼 | 本課在哪用 |
 |---|---|---|
 | **Hub** | 放模型、資料集、Spaces（線上 demo）的網站；每個模型是一個 git repo，名字是「組織/模型」 | 全課 |
-| `huggingface_hub` | 查模型資訊、下載單一檔案、管本機快取；CLI 指令是 `hf` | M1-02 |
+| `huggingface_hub` | 查模型資訊、下載單一檔案、管本機快取；CLI 指令是 `hf` | M1-07 |
 | `tokenizers` | 用 Rust 寫的快速切詞器，`transformers` 底下在用 | M1-01 |
-| `transformers` | 載入模型與 tokenizer（`AutoModel...`、`AutoTokenizer`）、`generate()`、`pipeline` | M1-02、03，M6 |
-| `datasets` | 載入資料集、`map` 批次轉換、切分；資料存成 Arrow，不必整份進記憶體 | M1-02，M6 |
-| `safetensors` | 權重檔格式：只有索引和數字，不能夾帶程式碼，可以只讀需要的矩陣 | M1-02 |
+| `transformers` | 載入模型與 tokenizer（`AutoModel...`、`AutoTokenizer`）、`generate()`、`pipeline` | M1-07、08，M6 |
+| `datasets` | 載入資料集、`map` 批次轉換、切分；資料存成 Arrow，不必整份進記憶體 | M1-07，M6 |
+| `safetensors` | 權重檔格式：只有索引和數字，不能夾帶程式碼，可以只讀需要的矩陣 | M1-07 |
 | `peft` | 只訓練少量參數（LoRA） | M6 |
-| `accelerate` | 處理裝置與分散：`device_map="auto"`、多 GPU、混合精度 | M1-02，M6 |
+| `accelerate` | 處理裝置與分散：`device_map="auto"`、多 GPU、混合精度 | M1-07，M6 |
 
 一個模型 repo 裡通常是這幾個檔案：
 
@@ -283,7 +293,7 @@ README.md               model card：訓練資料、授權、限制
 - 固定不變的內容（system prompt、工具說明、範例）放在最前面，讓快取命中；會變的放後面。
 - 只留最近幾輪，舊對話摘要起來（模組 5 的 compaction）；文件先檢索再放（模組 3），不要整份塞。
 - 每次呼叫記帳，設預算上限，超過就停；在供應商後台也設每月上限。
-- 估價用該模型的 tokenizer 數 token，不要用字數；LiteLLM 的 `model_cost`、`completion_cost()` 可以直接查價和算錢（M1-08）。
+- 估價用該模型的 tokenizer 數 token，不要用字數；LiteLLM 的 `model_cost`、`completion_cost()` 可以直接查價和算錢（M1-06）。
 
 ## 9. 名詞對照
 
@@ -292,7 +302,8 @@ README.md               model card：訓練資料、授權、限制
 | token | 模型處理的最小單位，一個詞、一個字或一個 byte |
 | tokenizer／詞表 | 文字和 token id 互轉的工具和對照表 |
 | BPE | 把最常相鄰的片段反覆合併成新 token 的切詞演算法 |
-| embedding | token id 對應的向量，第一層查表取得 |
+| embedding | 聊天模型第一層：一個 token id 查表得到一條向量 |
+| embedding model | 把一整段文字的 token 收成一條向量，用來量兩段話有多近；不負責寫下一個字 |
 | logits | 模型對詞表裡每個 token 打的原始分數 |
 | softmax | 把分數變成加起來是 1 的機率 |
 | 溫度／top-p | 抽樣時調整隨機性的兩個參數 |
@@ -323,12 +334,12 @@ README.md               model card：訓練資料、授權、限制
 | notebook | 用上這份的哪一段 |
 |---|---|
 | `01_tokens.ipynb` | §1：用 tiktoken 和 Qwen tokenizer 看切分、比中英文、數 token 估費用 |
-| `02_huggingface.ipynb` | §7：在 Hub 查模型、看快取、tokenizer／model／`pipeline`、`datasets`、`safetensors` |
-| `03_next_token.ipynb` | §2～4：印 logits 與 top-k 機率、用 `generate()` 調溫度和 top-p、畫真實模型的 attention、看幻覺 |
-| `04_chat_api.ipynb` | §5：用 OpenAI SDK 對話、看原始 JSON、記不住對話與越聊越貴、串流 |
-| `05_dual_track.ipynb` | 把 04 包成雲端優先、失敗自動退回本地的客戶端 |
-| `06_multimodal_api.ipynb`、`07_providers.ipynb` | 圖片與語音進出 API、換供應商 |
-| `08_litellm_and_cost.ipynb` | §8：LiteLLM 統一介面與 fallback、查價、對帳、預算追蹤 |
+| `02_chat_api.ipynb` | §5：用 OpenAI SDK 對話、看原始 JSON、記不住對話與越聊越貴、串流 |
+| `03_dual_track.ipynb` | 把 02 包成雲端優先、失敗自動退回本地的客戶端 |
+| `04_multimodal_api.ipynb`、`05_providers.ipynb` | 圖片與語音進出 API、換供應商 |
+| `06_litellm_and_cost.ipynb` | §8：LiteLLM 統一介面與 fallback、查價、對帳、預算追蹤 |
+| `07_huggingface.ipynb` | §7：在 Hub 查模型、看快取、tokenizer／model／`pipeline`、`datasets`、`safetensors` |
+| `08_next_token.ipynb` | §2～4：印 logits 與 top-k 機率、用 `generate()` 調溫度和 top-p、畫真實模型的 attention、看幻覺 |
 
 ---
 
