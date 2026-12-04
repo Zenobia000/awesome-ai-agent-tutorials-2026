@@ -110,7 +110,7 @@ ollama pull bge-m3          # embedding model, needed from M3 (RAG)
 ```powershell
 cd infra
 Copy-Item .env.example .env          # Bash: cp -n .env.example .env
-docker compose --profile m1 up -d
+docker compose --profile m1 up -d    # CPU only; with an NVIDIA GPU see "確認有沒有用到 GPU" below
 docker compose exec ollama ollama pull qwen2.5:3b
 docker compose exec ollama ollama pull bge-m3
 cd ..
@@ -123,6 +123,48 @@ curl http://localhost:11434/api/version
 ```
 
 有回傳版本號就是活著。
+
+### 確認有沒有用到 GPU（有獨立顯卡的人做）
+
+沒有獨立顯卡可以跳過，Ollama 會自動用 CPU，`qwen2.5:3b` 在一般筆電上也跑得動，只是比較慢。
+
+Ollama 預設會不會用 GPU，看你的跑法：
+
+| 跑法 | 預設用 GPU 嗎 |
+|---|---|
+| A. 原生安裝 | **會**。自動偵測 NVIDIA（CUDA）、AMD（ROCm）、Apple 晶片（Metal），沒偵測到才用 CPU |
+| B. Docker，只跑 `docker compose --profile m1 up -d` | **不會**。容器預設看不到顯卡 |
+| B. Docker，多疊 `compose.gpu.yml` | **會**（NVIDIA 卡；macOS 的 Docker 拿不到 GPU） |
+
+Docker 要用 NVIDIA 顯卡，在 `infra/` 改用這條啟動：
+
+```bash
+docker compose -f compose.yml -f compose.gpu.yml --profile m1 up -d
+```
+
+**檢查方法**：模型要先被叫過一次、載入記憶體，才看得到它跑在哪裡。
+
+```bash
+# 1. Load the model with one question
+ollama run qwen2.5:3b "hi"                                   # A. native
+docker compose exec ollama ollama run qwen2.5:3b "hi"        # B. Docker (inside infra/)
+
+# 2. See where it runs
+ollama ps                                                    # A. native
+docker compose exec ollama ollama ps                         # B. Docker (inside infra/)
+```
+
+看 `PROCESSOR` 那一欄：
+
+| 顯示 | 意思 | 怎麼辦 |
+|---|---|---|
+| `100% GPU` | 整個模型都在顯卡上 | 正確，不用做什麼 |
+| `100% CPU` | 沒用到顯卡 | Docker 版：改用上面疊 `compose.gpu.yml` 的指令。原生版：更新顯卡驅動後重開 Ollama |
+| `30%/70% CPU/GPU` 這類 | 顯存不夠，模型被拆到兩邊 | 換小一點的模型，或量化程度更高的版本 |
+
+也可以在模型回答時另開一個視窗跑 `nvidia-smi`（NVIDIA 卡），看 GPU 使用率有沒有跳上去、清單裡有沒有 `ollama`。
+
+模型大小和顯存怎麼估，見 [看懂模型與顯卡](docs/model-basics/README.md)。
 
 ## 第 4 步：驗證，然後開 JupyterLab
 
@@ -144,6 +186,60 @@ uv run --no-sync jupyter lab
 
 > `uv run` 的意思是「用 `.venv` 裡的 Python 來執行後面的指令」，所以不需要手動 activate 環境。
 > 加 `--no-sync` 是告訴 uv 不要檢查或調整環境，直接執行。不加也可以，但 uv 會先花時間比對鎖檔，並補裝預設群組。
+
+## 啟動與切換環境
+
+uv 沒有「切換環境」的指令，**它是看你目前所在的資料夾，決定用哪個環境**：每個專案各有自己的 `.venv`，你 `cd` 到哪個專案，`uv run` 就用那個專案的 `.venv`。所以切換環境就是切換資料夾。
+
+### 做法一：不 activate，一律用 `uv run`（推薦）
+
+```powershell
+cd D:\path\to\awesome-ai-agent-tutorials-2026
+uv run --no-sync python -V          # uses this repo's .venv
+
+cd D:\path\to\other-project
+uv run python -V                    # uses other-project's .venv
+```
+
+不用記自己現在在哪個環境，也不會忘記 deactivate。人在別的資料夾時，可以用 `--project` 指定要用哪個專案的環境：
+
+```powershell
+uv run --no-sync --project D:\path\to\awesome-ai-agent-tutorials-2026 python -V
+```
+
+### 做法二：傳統的 activate／deactivate
+
+想直接打 `python`、`jupyter`，前面不加 `uv run`，就手動啟用：
+
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+# Prompt turns into (ai-agent-tutorials-2026) PS D:\...>
+python -V                           # now the .venv python
+jupyter lab
+deactivate                          # leave the environment
+```
+
+```bash
+# macOS / Linux / WSL
+source .venv/bin/activate
+deactivate
+```
+
+要換到另一個專案的環境：先 `deactivate`，再到那個專案裡 activate。
+
+### 確認現在用的是哪個環境
+
+```bash
+python -c "import sys; print(sys.prefix)"                     # path should end with .venv
+uv run --no-sync python -c "import sys; print(sys.prefix)"
+```
+
+### 容易混淆的地方
+
+- **activate 了 A 專案，卻在 B 專案裡跑 `uv run`**：uv 會用 B 的 `.venv`，並印出警告說兩者不一致。要強制用目前 activate 的那個環境，加 `--active`。
+- **activate 不會幫你裝套件**：套件還是要靠 `uv sync` 安裝，activate 只是讓 `python` 這個指令指向 `.venv`。
+- **想換 Python 版本**：不需要另外開環境，直接 `uv sync --locked --all-groups --python 3.12` 重建 `.venv`。
 
 ## 群組怎麼運作（最容易誤會的地方）
 
@@ -207,6 +303,10 @@ uv sync --locked --group m3 --inexact
 |---|---|
 | 開 JupyterLab | `uv run --no-sync jupyter lab` |
 | 用環境跑一支 Python 檔 | `uv run --no-sync python 檔名.py` |
+| 啟用環境（PowerShell） | `.\.venv\Scripts\Activate.ps1` |
+| 啟用環境（Bash） | `source .venv/bin/activate` |
+| 離開環境 | `deactivate` |
+| 看現在用哪個 Python | `python -c "import sys; print(sys.prefix)"` |
 | 看環境裡裝了什麼 | `uv pip list` |
 | 加裝某一組、不刪其他 | `uv sync --locked --group mN --inexact` |
 | 裝回全部 | `uv sync --locked --all-groups` |
@@ -225,6 +325,9 @@ VS Code 使用者：打開 notebook 後，右上角選 kernel，選 `.venv` 裡�
 **`Connection refused`／連不到 `localhost:11434`**
 Ollama 沒開。原生安裝的話打開 Ollama 程式；Docker 的話到 `infra/` 跑 `docker compose --profile m1 up -d`。用 `curl http://localhost:11434/api/version` 確認。
 
+**有獨立顯卡，模型回答卻很慢**
+多半是沒用到 GPU。照第 3 步「確認有沒有用到 GPU」跑 `ollama ps`，`PROCESSOR` 顯示 `100% CPU` 就是這個問題；Docker 版最常見的原因是啟動時沒疊 `compose.gpu.yml`。
+
 **`model "qwen2.5:3b" not found`**
 模型還沒下載。執行 `ollama pull qwen2.5:3b`（Docker 版：`docker compose exec ollama ollama pull qwen2.5:3b`）。
 
@@ -233,6 +336,9 @@ Ollama 沒開。原生安裝的話打開 Ollama 程式；Docker 的話到 `infra
 
 **雲端 API 回 400**
 看 `.env.example` 裡的註解：GPT-5 系列不收 `max_tokens`／`temperature`；DeepSeek 不支援 `json_schema` 結構化輸出。
+
+**PowerShell 執行 `Activate.ps1` 出現「因為這個系統上已停用指令碼執行」**
+Windows 預設不讓 PowerShell 跑腳本。執行一次 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`，只影響你自己的帳號。或者不 activate，改用 `uv run`。
 
 **JupyterLab 裡的 kernel 不是 `.venv` 的 Python**
 一律用 `uv run --no-sync jupyter lab` 啟動，不要用電腦上另外裝的 jupyter。
