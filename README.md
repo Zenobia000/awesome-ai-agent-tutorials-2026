@@ -58,7 +58,7 @@ uv run --no-sync jupyter lab modules/module-01-llm-local
 - Python 宣告支援 3.11+；實際驗證版本見各模組 README。首次安裝與模型下載需要網路及磁碟空間。
 - 多數練習可使用 CPU；速度與可載入的模型取決於記憶體及硬體。M6 微調建議使用 GPU。
 - 更換模組時，使用對應依賴群組 `m1`～`m8`；跨模組依賴與完整安裝方式見[教材環境說明](modules/README.md#環境)。
-- 全課只有一個環境：所有 notebook 都用同一個 `.venv`，依模組加裝對應群組即可。
+- 全課只有一個環境：所有 notebook 都用同一個 `.venv`。`uv sync` 會刪掉這次沒點名的群組，要多組並存請寫在同一條指令裡，或用 `uv sync --locked --all-groups`。第一次設定、看不懂上面指令的人，照 [SETUP.md](SETUP.md) 一步一步做。
 - 本機執行不收 API 費；選填雲端 API、雲端算力與付費服務依供應商計費。金鑰請放 `.env`，設定項目見 [.env.example](.env.example)。
 
 </details>

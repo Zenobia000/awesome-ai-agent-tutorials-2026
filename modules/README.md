@@ -25,6 +25,8 @@
 
 ## 環境
 
+第一次設定看 [SETUP.md](../SETUP.md)：三層環境怎麼分、群組怎麼運作、常見錯誤怎麼修。
+
 ```bash
 uv sync --group m1          # 每個模組一個依賴群組：m1 … m8
 cp .env.example .env        # 預設連本機 Ollama，不需要任何金鑰
