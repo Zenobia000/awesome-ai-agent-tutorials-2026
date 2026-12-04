@@ -53,8 +53,8 @@ def endpoints() -> list[Endpoint]:
         return [local_endpoint()]
     cloud = Endpoint(
         name="cloud",
-        base_url=os.getenv("CLOUD_BASE_URL", "https://api.deepseek.com/v1"),
-        model=os.getenv("CLOUD_MODEL", "deepseek-chat"),
+        base_url=os.getenv("CLOUD_BASE_URL", "https://api.openai.com/v1"),
+        model=os.getenv("CLOUD_MODEL", "gpt-4.1-mini"),
         api_key=cloud_key,
     )
     return [cloud, local_endpoint()]
@@ -106,8 +106,29 @@ def stream(messages: Messages, temperature: float = 0.0) -> Iterator[str]:
     raise RuntimeError("所有端點都失敗：\n" + "\n".join(errors))
 
 
+def _openai_embed_key() -> str:
+    """OpenAI embedding 用的金鑰。雲端若已指到 api.openai.com，CLOUD_API_KEY 也算。"""
+    key = os.getenv("OPENAI_API_KEY", "")
+    cloud_url = os.getenv("CLOUD_BASE_URL", "")
+    if not key and "openai.com" in cloud_url:
+        key = os.getenv("CLOUD_API_KEY", "")
+    return key
+
+
 def embed(texts: list[str]) -> list[list[float]]:
-    """把一批文字轉成向量；只走本地 embedding 模型（雲端聊天服務多半沒有 embedding）。"""
+    """先用 OpenAI 官方 embedding；沒金鑰或失敗，再走本地 EMBED_MODEL。
+
+    兩種模型的維度不同，不能把兩邊的向量放進同一座索引。
+    """
+    key = _openai_embed_key()
+    if key:
+        model = os.getenv("CLOUD_EMBED_MODEL", "text-embedding-3-small")
+        try:
+            client = OpenAI(api_key=key, timeout=60, max_retries=0)
+            resp = client.embeddings.create(model=model, input=texts)
+            return [d.embedding for d in resp.data]
+        except OpenAIError:
+            pass
     resp = make_client(local_endpoint()).embeddings.create(
         model=os.getenv("EMBED_MODEL", "bge-m3"), input=texts
     )
