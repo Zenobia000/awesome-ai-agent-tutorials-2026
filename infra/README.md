@@ -13,8 +13,8 @@ notebook 本身不在容器裡跑，它用 `localhost:<埠號>` 連這些服務�
 | Neo4j | M4、旗艦專案 | M4-03 起要 | 本 repo `compose.yml` | 7474、7687 | [services/neo4j.md](services/neo4j.md) |
 | PostgreSQL | M5（選做）、旗艦專案 | 否（M5 notebook 用記憶體 checkpointer；換成 PostgresSaver 時才要） | 本 repo `compose.yml` | 5432 | [services/postgres.md](services/postgres.md) |
 | n8n | M7 | 否（低代碼示範） | 本 repo `compose.yml` | 5678 | [services/n8n.md](services/n8n.md) |
-| Langfuse | M8-03 | 否（可用雲端免費版） | 官方 compose（多容器） | 3000 | [services/langfuse.md](services/langfuse.md) |
-| Opik | M8-04 | 否（可用雲端免費版） | 官方腳本（多容器） | 5173 | [services/opik.md](services/opik.md) |
+| Langfuse | M8-04 | 否（可用雲端免費版） | 官方 compose（多容器） | 3000 | [services/langfuse.md](services/langfuse.md) |
+| Opik | M8-05 | 否（可用雲端免費版） | 官方腳本（多容器） | 5173 | [services/opik.md](services/opik.md) |
 
 沒有 GPU、或顯卡太小：看 [cloud-gpu.md](cloud-gpu.md)。只有模型推論和微調需要 GPU，其他服務都在筆電上用 CPU 跑。
 

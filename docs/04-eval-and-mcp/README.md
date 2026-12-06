@@ -65,9 +65,10 @@ flowchart LR
 | 模組八 評估與求職 | [`00_concepts.md`](../../modules/module-08-eval-career/00_concepts.md)（先讀） | 第 11 章全章 |
 | | [`01_llm_as_judge.ipynb`](../../modules/module-08-eval-career/01_llm_as_judge.ipynb) | 11.4、11.5 |
 | | [`02_regression_eval.ipynb`](../../modules/module-08-eval-career/02_regression_eval.ipynb) | 11.7 |
-| | [`03_langfuse.ipynb`](../../modules/module-08-eval-career/03_langfuse.ipynb) | 11.3、11.8 |
-| | [`04_opik.ipynb`](../../modules/module-08-eval-career/04_opik.ipynb) | 11.4、11.8 |
-| | [`05_interview_sandbox.ipynb`](../../modules/module-08-eval-career/05_interview_sandbox.ipynb) | 12.6、12.7 |
+| | [`03_ragas.ipynb`](../../modules/module-08-eval-career/03_ragas.ipynb) | 11.4、11.9 |
+| | [`04_langfuse.ipynb`](../../modules/module-08-eval-career/04_langfuse.ipynb) | 11.3、11.8 |
+| | [`05_opik.ipynb`](../../modules/module-08-eval-career/05_opik.ipynb) | 11.4、11.8 |
+| | [`06_interview_sandbox.ipynb`](../../modules/module-08-eval-career/06_interview_sandbox.ipynb) | 12.6、12.7 |
 | 旗艦專案 | [`projects/incident-autonomous-agent/`](../../projects/incident-autonomous-agent/README.md) | 12.2、12.3 |
 | 評估基準 | [`eval/`](../../projects/incident-autonomous-agent/eval/evaluate_incident_agent.py) | 11.7 |
 

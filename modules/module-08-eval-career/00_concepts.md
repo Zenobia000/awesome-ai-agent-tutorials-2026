@@ -159,11 +159,14 @@ def span(trace_id, step, input_):
 | 字串相似度（Levenshtein、BLEU、ROUGE） | 規則 | 字面像不像 | 開放式回答時跟「對不對」關係很弱 |
 | 關鍵數字比對 | 規則 | 參考答案的數字有沒有出現 | 「半年」對「6 個月」會誤殺，只當否決票 |
 | Hallucination／Faithfulness | LLM | 回答有沒有超出提供的資料 | 現成 prompt 多為英文、針對大模型 |
-| Answer relevance | LLM | 有沒有回答到問題 | 不檢查對錯 |
+| Answer relevance | LLM | 有沒有回答到問題 | 不檢查對錯；正確的「資料中沒有」會被判 0 分 |
+| Context precision／recall（Ragas） | LLM | 有用的文件排得夠不夠前、參考答案的內容找不找得到 | 只要參考答案、不用文件 id；無答案題會失真 |
 | 自寫 judge（對照參考答案） | LLM | 你最在意的業務規則 | 要自己校準 |
 | 延遲 p50／p95、每題 token | 量測 | 速度與成本 | 從 trace 算 |
 
 原則：**先做錯誤分析再決定指標**。先讀 30 筆左右的失敗 trace、把錯誤分類，再針對最常見的錯誤寫評分器，而不是先想像一堆指標。
+
+Ragas 把 faithfulness、answer relevancy、context precision、context recall 包成現成指標，前兩個不需要參考答案，適合線上沒有標註的流量。它們一樣是 LLM 判斷，換評審模型分數就會變；手上有文件 id 時，檢索先用 Hit@k。8-03 拿本課的標註逐一檢查這四個指標。
 
 ---
 

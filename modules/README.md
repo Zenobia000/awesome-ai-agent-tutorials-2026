@@ -39,7 +39,7 @@ uv run jupyter lab
 ### 套件版本的一個例外
 
 全課只有一個環境。唯一的特例寫在 `pyproject.toml` 的 `[tool.uv] override-dependencies`：
-Opik（M8-01、04）宣告 `litellm<1.106`，但 litellm 1.81～1.105 都要求 `openai<3`，照它的宣告會把 M1 的 litellm 拉回 1.80
+Opik（M8-01、05）宣告 `litellm<1.106`，但 litellm 1.81～1.105 都要求 `openai<3`，照它的宣告會把 M1 的 litellm 拉回 1.80
 （價目表沒有 `gpt-5.4-nano`）。實測 Opik 在 litellm 1.110 上指標、評估、打點都正常（2026-12-04），所以強制用 1.110。
 Opik 放寬上限後就刪掉這行。
 
@@ -82,7 +82,7 @@ Ollama 安裝與設定見 [infra/services/ollama.md](../infra/services/ollama.md
 | OpenAI Agents SDK | M5-07 | 否（接 Ollama） |
 | Claude Agent SDK | M5-08 | 是（沒有就跳過） |
 | MCP Python SDK | M7 | 否 |
-| Langfuse、Opik | M8-03、04 | 否（沒有金鑰就只在本機記錄，不上傳） |
+| Langfuse、Opik | M8-04、05 | 否（沒有金鑰就只在本機記錄，不上傳） |
 
 ## 刻意不收的 2025 內容
 

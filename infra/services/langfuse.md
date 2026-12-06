@@ -1,4 +1,4 @@
-# Langfuse：LLM 追蹤與評估（M8-03，選用）
+# Langfuse：LLM 追蹤與評估（M8-04，選用）
 
 Langfuse 記錄每次 LLM 呼叫的 trace（輸入、輸出、耗時、token、成本），還能把評分寫回去。
 

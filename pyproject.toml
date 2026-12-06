@@ -34,7 +34,7 @@ m4 = ["openai>=3.0", "networkx>=3.3", "neo4j>=5.20", "pydantic>=2.8"]
 m5 = ["openai>=3.0", "langgraph>=1.0", "langchain>=1.0", "langchain-openai>=1.0", "deepagents>=0.7", "pydantic>=2.8", "openai-agents>=0.25", "claude-agent-sdk>=0.1"]
 m6 = ["openai>=3.0", "torch>=2.3", "transformers>=4.45", "peft>=0.13", "datasets>=3.0", "accelerate>=1.0"]
 m7 = ["openai>=3.0", "mcp>=2.3", "pandas>=2.2", "openpyxl>=3.1"]
-m8 = ["openai>=3.0", "pandas>=2.2", "pydantic>=2.8", "langfuse>=5.0", "opik>=2.4"]
+m8 = ["openai>=3.0", "pandas>=2.2", "pydantic>=2.8", "langfuse>=5.0", "opik>=2.4", "ragas>=0.3"]
 dev = ["pytest>=8.0", "nbclient>=0.10", "nbformat>=5.10", "pillow>=10.0"]
 flagship = [
     "langgraph>=1.0",

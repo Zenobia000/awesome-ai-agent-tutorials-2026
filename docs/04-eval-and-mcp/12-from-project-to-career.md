@@ -2,7 +2,7 @@
 
 **本章結論**　全書最後一章做三件事。第一，劃清用 AI 寫程式的界線：Vibe coding 能做 demo，要進 repo 的程式碼必須是你審過、測過、能向別人解釋的。第二，把前十一章的零件接成旗艦專案，一個值班 agent 帶三個 skill 與 MCP 工具負責調查，會動到線上的寫入走寫死的審批流程，再用一條公開 trace 證明它真的跑過。第三，把這些工作變成職涯上的證據：AI 工程師站在 API 線之上做產品，你的差異化是能往下延伸到模型；履歷每一行要寫出動作、對照基準、量化結果與驗證方式；面試時講得出限制、結構與數字。回頭看，全書四部各補上模型的一個缺口，合起來才是一個能上線的系統。
 
-> **對應教材**：[模組八 `module-08-eval-career`](../../modules/module-08-eval-career/)。先讀 [`00_concepts.md`](../../modules/module-08-eval-career/00_concepts.md)，再跑 `05_interview_sandbox`；再加上[旗艦專案](../../projects/incident-autonomous-agent/README.md)。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組八（8xx 頁）。
+> **對應教材**：[模組八 `module-08-eval-career`](../../modules/module-08-eval-career/)。先讀 [`00_concepts.md`](../../modules/module-08-eval-career/00_concepts.md)，再跑 `06_interview_sandbox`；再加上[旗艦專案](../../projects/incident-autonomous-agent/README.md)。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組八（8xx 頁）。
 
 ---
 
@@ -196,7 +196,7 @@ flowchart TB
 
 ![一句履歷的四個零件：做了什麼、對照基準、量化結果、怎麼驗證，量化結果連到 runs 實測紀錄](../../modules/module-08-eval-career/images/resume_sentence.jpg)
 
-<sub>資料來源：模組八 `00_concepts.md` 第 8 節、`05_interview_sandbox.ipynb`。</sub>
+<sub>資料來源：模組八 `00_concepts.md` 第 8 節、`06_interview_sandbox.ipynb`。</sub>
 
 投影片示範了旗艦專案可以怎麼寫成四行，但下表的數字全部是**範本數字**，來自課綱的句型範例，不是本課或任何人的實測結果。它們只能當句型參考，你必須換成自己評估集量出來的實測值；面試官一追問「怎麼量的」，答不出來的範本數字會直接扣分。
 
@@ -211,7 +211,7 @@ flowchart TB
 
 真實的寫法要從你自己的實驗結果長出來。模組八給了一個改寫示範：「建立 40 題固定評估集與 LLM 評審（與 10 筆人工標註一致率 X%），以 pytest 閘門攔下一次讓資料外問題拒答率由 Y% 掉到 Z% 的 prompt 改版」。X、Y、Z 留空，由你從 `runs/` 的結果檔帶入。這句話對應的就是第 11 章 11.7 節那次「總分打平、無答案題退步」的實驗，四個零件齊全：做了什麼（題庫、評審、閘門）、基準（改版前）、結果（拒答率變化）、驗證（評審與人工的一致率）。
 
-數字的紀律有兩條。第一，數字一律從實驗結果檔自動帶入，不要手抄；讓 LLM 幫你潤稿之後，用程式檢查每個數字都追得回出處，`05_interview_sandbox.ipynb` 就是在做這件事。第二，誠實交代限制：如果評審和受測系統是同一個模型、校準樣本只有 10 筆，就寫出來。面試官看到你主動講限制，會比看到一個漂亮但說不出來歷的數字更放心。最後別忘了驗證方式那一格：附上第 12.3 節的公開 trace 連結，讓讀者能自己點開檢查。
+數字的紀律有兩條。第一，數字一律從實驗結果檔自動帶入，不要手抄；讓 LLM 幫你潤稿之後，用程式檢查每個數字都追得回出處，`06_interview_sandbox.ipynb` 就是在做這件事。第二，誠實交代限制：如果評審和受測系統是同一個模型、校準樣本只有 10 筆，就寫出來。面試官看到你主動講限制，會比看到一個漂亮但說不出來歷的數字更放心。最後別忘了驗證方式那一格：附上第 12.3 節的公開 trace 連結，讓讀者能自己點開檢查。
 
 ---
 
@@ -309,7 +309,7 @@ Vibe coding 適合 demo，要進 repo 的程式碼必須審過、測過、能解
 
 ## 對應實作與延伸閱讀
 
-- [Lab 8-05　把實測結果轉成履歷句子並查核數字出處；面試題沙盤](../../modules/module-08-eval-career/05_interview_sandbox.ipynb)
+- [Lab 8-06　把實測結果轉成履歷句子並查核數字出處；面試題沙盤](../../modules/module-08-eval-career/06_interview_sandbox.ipynb)
 - [旗艦專案：晨光外送值班助理](../../projects/incident-autonomous-agent/README.md)，含 demo／live 兩種模式、審批流程、PostgreSQL 恢復與測試
 - [旗艦專案的回歸評估結果](../../projects/incident-autonomous-agent/eval/results/incident-demo.json)
 - [Lab 5-05　人工審批](../../modules/module-05-agent-harness/05_human_approval.ipynb)、[Lab 5-06　harness](../../modules/module-05-agent-harness/06_harness.ipynb)
