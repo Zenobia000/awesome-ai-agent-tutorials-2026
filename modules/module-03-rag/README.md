@@ -33,6 +33,27 @@ notebook 要從本資料夾開啟（讀的是相對路徑 `data/`，並 `import 
 
 - `data/docs/`：虛構電商「海風科技」的 30 份內部技術文件（服務說明、runbook、事故回顧、FAQ、政策），含 2 份已封存的舊版說明。
   文件刻意放了大量錯誤碼、指令、版本號，讓純向量檢索有機會出錯。模組 5 與旗艦專案會沿用這份語料。
+  檔名是「類型-服務代號-主題」：
+
+  | 前綴 | 類型 | 例子 |
+  |---|---|---|
+  | `svc-` | 服務說明（錯誤碼表、限流、設定） | `svc-tidepay.md` |
+  | `rb-` | runbook，處理某個錯誤碼的步驟 | `rb-tp-4012-3ds-timeout.md` |
+  | `pm-` | 事故回顧，日期即事故編號 | `pm-2026-0607-auth-outage.md` 對應 INC-2026-0607 |
+  | `faq-`、`policy-`、`glossary` | 常見問答、政策、名詞表 | `faq-oncall.md` |
+  | `archive-` | 已封存的舊版說明，數字和現行版不同 | `archive-svc-breakwater-v2.md` |
+
+  | 服務代號 | 是什麼 | 錯誤碼前綴 |
+  |---|---|---|
+  | `breakwater` | API 閘道（限流、JWKS 快取） | `BW-` |
+  | `tidepay` | 支付閘道 | `TP-` |
+  | `lighthouse-auth` | 認證 | `AUTH-` |
+  | `anchor-order` | 訂單 | `ORD-` |
+  | `harbor-stock` | 庫存 | `STK-` |
+  | `current-mq` | 訊息佇列 | |
+  | `reef-search` | 商品搜尋 | |
+  | `gull-notify` | 通知 | `NTF-` |
+  | `sandbar-dw` | 資料倉儲 | |
 - `data/section_cards.jsonl`：`09` 用 `qwen2.5:3b` 為 113 個小節萃取的索引卡快取（模型原始輸出，含錯誤，教材刻意保留）。
 - `data/qa.jsonl`：38 題評估題庫（`question`、`answer`、`doc_ids`、`type`）。23 題靠關鍵字、15 題靠語意。
 - `data/parser_sample/`：*Attention Is All You Need* 第 8 頁 Table 2 的 pymupdf 與 olmocr 解析結果（論文首頁聲明允許學術用途重製表格），供 `08` 對照。
