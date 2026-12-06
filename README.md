@@ -70,7 +70,7 @@ uv run --no-sync jupyter lab modules/module-01-llm-local
 | **第一次接觸 LLM** | [60 頁精華](docs/slides/lite/deck.pdf) → [M1](modules/module-01-llm-local/) → [M2](modules/module-02-prompt-structured/) | 在自己電腦上對話，取得結構化輸出 |
 | **直接做 Agent** | [M5](modules/module-05-agent-harness/) → [M7](modules/module-07-mcp/) → [M8](modules/module-08-eval-career/)；需要時回補 M2、M3 | 工具呼叫、審批流程與評估結果 |
 | **打造知識助理** | [M3](modules/module-03-rag/) → [M4](modules/module-04-graphrag/) → [M5](modules/module-05-agent-harness/) | 混合檢索、圖查詢與檢索指標 |
-| **準備轉職與面試** | 實作主線 → [M8-05 面試沙盤](modules/module-08-eval-career/05_interview_sandbox.ipynb) | 用自己的評估結果，整理作品與履歷敘述 |
+| **準備轉職與面試** | 實作主線 → [M8-06 面試沙盤](modules/module-08-eval-career/06_interview_sandbox.ipynb) | 用自己的評估結果，整理作品與履歷敘述 |
 | **講師／企業內訓** | [20 小時課綱](curriculum-ai-agent-20h.md)＋[完整投影片](docs/slides/deck/deck.pdf)＋[教材總覽](modules/README.md) | 可按對象選用、改編的教學路線 |
 
 ## 學完，拿得出這些工程成果

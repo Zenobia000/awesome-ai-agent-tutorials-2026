@@ -2,7 +2,7 @@
 
 **本章結論**　LLM 應用壞掉時不會丟例外，只會用篤定的語氣答錯，所以上線後要做兩件事：用 trace 把每一次請求的每一步錄下來，用 eval 拿一份固定考題在每次改版前後各考一次。這兩件事你在訓練模型時早就做過，trace 對應 profiler 的耗時瀑布圖，eval 對應驗證集與「新 checkpoint 不能比舊的差」。真正新的難題只有一個：LLM 的輸出沒有唯一正確答案，常要請另一個 LLM 當評審，而這位評審本身是一個會犯錯的分類器，必須先拿人工標註校準。工具方面，可觀測性平台這兩年接連被收購，選哪一家之外，更重要的是資料走 OpenTelemetry 標準，換家時不必重寫。
 
-> **對應教材**：[模組八 `module-08-eval-career`](../../modules/module-08-eval-career/)。先讀 [`00_concepts.md`](../../modules/module-08-eval-career/00_concepts.md)，再跑 `01_llm_as_judge`、`02_regression_eval`、`03_langfuse`、`04_opik`。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組八（8xx 頁）。
+> **對應教材**：[模組八 `module-08-eval-career`](../../modules/module-08-eval-career/)。先讀 [`00_concepts.md`](../../modules/module-08-eval-career/00_concepts.md)，再跑 `01_llm_as_judge`、`02_regression_eval`、`03_ragas`、`04_langfuse`、`05_opik`。投影片在 [deck.pdf](../slides/deck/deck.pdf) 模組八（8xx 頁）。
 
 ---
 
@@ -126,11 +126,11 @@ def span(trace_id, step, input_):
 
 ![一個 trace 裡的巢狀 span：檢索、生成、judge 依時間排成階梯](../../modules/module-08-eval-career/images/trace_spans.jpg)
 
-<sub>資料來源：模組八 `00_concepts.md` 第 5 節、`03_langfuse.ipynb`。</sub>
+<sub>資料來源：模組八 `00_concepts.md` 第 5 節、`04_langfuse.ipynb`。</sub>
 
 有了 trace，錯誤分析才有東西可看。一題答錯，先看檢索那一步有沒有撈到正解文件：沒撈到，問題在檢索，回第 5 章調分塊、混合檢索或重排；撈到了還答錯，問題在生成，回第 2 章調提示詞。沒有 trace，你只能對著一個錯的最終答案猜。
 
-延遲要看分布，不要只看平均。平均值會被少數特別慢的請求拖著走，上線時看 p50（一般使用者的體驗）和 p95（最慢那 5% 的體驗）。本課在 `03_langfuse.ipynb` 某次執行的 12 題裡，生成步驟的 p50 是 109 ms、p95 是 403 ms，評審步驟佔了全部 token 的六成左右；這些數字每次重跑都會變，重點是它們只有從 trace 才算得出來。本機有其他程式搶 GPU 時 p95 會被拉長，這種現象只看平均完全看不到。最後一個實務提醒：trace 要連出錯的請求一起記，只記成功請求的 trace，最需要看的那一步反而沒有。
+延遲要看分布，不要只看平均。平均值會被少數特別慢的請求拖著走，上線時看 p50（一般使用者的體驗）和 p95（最慢那 5% 的體驗）。本課在 `04_langfuse.ipynb` 某次執行的 12 題裡，生成步驟的 p50 是 109 ms、p95 是 403 ms，評審步驟佔了全部 token 的六成左右；這些數字每次重跑都會變，重點是它們只有從 trace 才算得出來。本機有其他程式搶 GPU 時 p95 會被拉長，這種現象只看平均完全看不到。最後一個實務提醒：trace 要連出錯的請求一起記，只記成功請求的 trace，最需要看的那一步反而沒有。
 
 ---
 
@@ -172,7 +172,7 @@ flowchart LR
 
 ![三種評分器對 Q1 到 Q6 的判決格子圖：Q3、Q5 意見分歧，標註先讀理由](../../modules/module-08-eval-career/images/scorer_grid.jpg)
 
-<sub>資料來源：模組八 `04_opik.ipynb`；`00_concepts.md` 第 6 節。</sub>
+<sub>資料來源：模組八 `05_opik.ipynb`；`00_concepts.md` 第 6 節。</sub>
 
 agent 的評估比單輪問答多一層隨機性。Anthropic 在 2026-01 的〈Demystifying evals for AI agents〉裡把同一題多跑幾次稱為 trial，並區分兩個指標：pass@k 是「k 次裡至少成功一次」，會隨 k 往上爬；pass^k 是「k 次都成功」，會隨 k 往下掉。單次成功率 75% 的 agent，連續三次都成功只剩約 42%（0.75 的三次方）。這就是「demo 能跑」和「上線穩定」的差距，也是為什麼值班 agent 這類要反覆執行的系統，該看 pass^k 而不是 pass@k。同一篇文章也建議從 20 到 50 個取自真實失敗的任務起步，而不是一開始就想湊出幾千題。
 
@@ -294,13 +294,13 @@ flowchart LR
 
 可觀測性平台的選型，比挑哪一家更重要的是資料格式。2026 年這類工具接連被收購或停止加新功能：Langfuse 在 2026-01 被 ClickHouse 收購（官方承諾維持 MIT 授權），Helicone 在 2026-03 被收購後進入維護模式，OpenLLMetry 的母公司 Traceloop 在 2026-03 宣布加入 ServiceNow。在這種環境下，打點（instrumentation）若走 OpenTelemetry（OTel，業界通用的 trace 標準），同一批 span 換個匯出器就能送到別的後端，換家時不必改程式。
 
-OTel 帶來的可攜性在 Langfuse 的架構上看得最清楚。Langfuse 3 版之後的 SDK 整個建在 OTel 上：你的程式呼叫 Langfuse SDK 打點，SDK 產生的是標準的 OTel span，平台的欄位只是一組有命名規則的屬性；這些 span 可以送到 Langfuse 雲端、自架伺服器，或在本機記憶體裡收下來看。本課 `03_langfuse.ipynb` 沒設金鑰時就是用 OTel 的 `InMemorySpanExporter` 在本機收 span。要注意的是 OTel 的 GenAI 語意規範目前仍在 Development 階段，欄位名稱可能再變。
+OTel 帶來的可攜性在 Langfuse 的架構上看得最清楚。Langfuse 3 版之後的 SDK 整個建在 OTel 上：你的程式呼叫 Langfuse SDK 打點，SDK 產生的是標準的 OTel span，平台的欄位只是一組有命名規則的屬性；這些 span 可以送到 Langfuse 雲端、自架伺服器，或在本機記憶體裡收下來看。本課 `04_langfuse.ipynb` 沒設金鑰時就是用 OTel 的 `InMemorySpanExporter` 在本機收 span。要注意的是 OTel 的 GenAI 語意規範目前仍在 Development 階段，欄位名稱可能再變。
 
 **圖 11-11　打點走 OpenTelemetry，同一批 span 可以送到任何後端**
 
 ![Langfuse 的分層：你的程式經 Langfuse SDK 產生 OpenTelemetry span，再送到雲端、自架伺服器或本機記憶體](../../modules/module-08-eval-career/images/langfuse_layers.jpg)
 
-<sub>資料來源：模組八 `00_concepts.md` 第 5、7 節、`03_langfuse.ipynb`。</sub>
+<sub>資料來源：模組八 `00_concepts.md` 第 5、7 節、`04_langfuse.ipynb`。</sub>
 
 | 工具 | 定位 | 什麼時候選 | 授權／狀態（2026-11 核實） |
 |---|---|---|---|
@@ -324,7 +324,7 @@ OTel 帶來的可攜性在 Langfuse 的架構上看得最清楚。Langfuse 3 版
 | 工具 | 評什麼 | 什麼時候選 | 授權／狀態（2026-11 核實） |
 |---|---|---|---|
 | LangSmith Evals（本課用） | 資料集＋評分器＋實驗比較 | 已用 LangSmith 追蹤 | 商業 SaaS |
-| Ragas | RAG 指標：忠實度、相關性 | 評 RAG 檢索與回答品質 | Apache 2.0；GitHub 已搬到 `vibrantlabsai/ragas` |
+| Ragas（Lab 8-03） | RAG 指標：忠實度、相關性 | 評 RAG 檢索與回答品質 | Apache 2.0；GitHub 已搬到 `vibrantlabsai/ragas` |
 | DeepEval | pytest 風格的 LLM 測試 | 想把評估寫進單元測試 | Apache 2.0 |
 | promptfoo | 比較 prompt／模型，含紅隊測試 | 在 CI 擋退步、做安全測試 | MIT；2026-03 OpenAI 宣布收購 |
 | Inspect（UK AISI） | 模型與 agent 的能力、安全基準 | 評模型本身，而不是你的應用 | MIT |
@@ -363,8 +363,9 @@ LLM 應用壞掉時不報錯，所以要用 trace 錄下每一步、用 eval 定
 
 - [Lab 8-01　LLM 當評審：現成指標、結構化輸出、偏誤重現、人工標註校準](../../modules/module-08-eval-career/01_llm_as_judge.ipynb)
 - [Lab 8-02　40 題回歸評估：分標籤長條圖、回歸閘門與 pytest 版](../../modules/module-08-eval-career/02_regression_eval.ipynb)
-- [Lab 8-03　Langfuse 打點：延遲分布、每題 token、瀑布圖、錯誤分析](../../modules/module-08-eval-career/03_langfuse.ipynb)
-- [Lab 8-04　Opik 打點與三種評分器比較](../../modules/module-08-eval-career/04_opik.ipynb)
+- [Lab 8-03　Ragas 四個指標：拿標註檢查 faithfulness、answer relevancy、context precision／recall](../../modules/module-08-eval-career/03_ragas.ipynb)
+- [Lab 8-04　Langfuse 打點：延遲分布、每題 token、瀑布圖、錯誤分析](../../modules/module-08-eval-career/04_langfuse.ipynb)
+- [Lab 8-05　Opik 打點與三種評分器比較](../../modules/module-08-eval-career/05_opik.ipynb)
 - [模組八原理紀要 `00_concepts.md`](../../modules/module-08-eval-career/00_concepts.md)
 - 旗艦專案的免模型回歸評估：[`eval/evaluate_incident_agent.py`](../../projects/incident-autonomous-agent/eval/evaluate_incident_agent.py)、[`incident_cases.json`](../../projects/incident-autonomous-agent/eval/incident_cases.json)
 - 投影片 PDF：[`../slides/deck/deck.pdf`](../slides/deck/deck.pdf)，8xx 頁「模組八 轉職衝刺」

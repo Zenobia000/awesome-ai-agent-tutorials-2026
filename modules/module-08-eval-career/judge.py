@@ -4,7 +4,7 @@
     v = judge(question, reference, answer)
     v["score"], v["numbers_ok"], v["passed"], v["reason"]
 
-8-02 回歸評估、8-03 Langfuse、8-04 Opik、8-05 面試沙盤都用這一份。
+8-02 回歸評估、8-04 Langfuse、8-05 Opik、8-06 面試沙盤都用這一份。
 """
 
 from __future__ import annotations
