@@ -9,6 +9,7 @@ notebook 本身不在容器裡跑，它用 `localhost:<埠號>` 連這些服務�
 |---|---|---|---|---|---|
 | Ollama | M1 起全課 | 是 | 本 repo `compose.yml`，或原生安裝 | 11434 | [services/ollama.md](services/ollama.md) |
 | Chroma | M3-02 起 | 否（notebook 預設內嵌模式） | 本 repo `compose.yml` | 8000 | [services/chroma.md](services/chroma.md) |
+| Qdrant | M3-02 起 | M3-02～04、M3-10 要（`05` 以後用記憶體 Chroma） | 本 repo `compose.yml` | 6333、6334 | [services/qdrant.md](services/qdrant.md) |
 | Neo4j | M4、旗艦專案 | M4-03 起要 | 本 repo `compose.yml` | 7474、7687 | [services/neo4j.md](services/neo4j.md) |
 | PostgreSQL | M5（選做）、旗艦專案 | 否（M5 notebook 用記憶體 checkpointer；換成 PostgresSaver 時才要） | 本 repo `compose.yml` | 5432 | [services/postgres.md](services/postgres.md) |
 | n8n | M7 | 否（低代碼示範） | 本 repo `compose.yml` | 5678 | [services/n8n.md](services/n8n.md) |
@@ -47,7 +48,7 @@ cp .env.example .env      # 填 NEO4J_PASSWORD、POSTGRES_PASSWORD；.env 不要
 
 ```bash
 docker compose --profile m1 up -d          # Ollama
-docker compose --profile m3 up -d          # Ollama ＋ Chroma
+docker compose --profile m3 up -d          # Ollama ＋ Chroma ＋ Qdrant
 docker compose --profile m4 up -d          # Ollama ＋ Neo4j
 docker compose --profile m5 up -d          # Ollama ＋ PostgreSQL
 docker compose --profile m7 up -d          # Ollama ＋ n8n

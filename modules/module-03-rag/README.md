@@ -15,6 +15,7 @@
 | `07_llamaindex.ipynb` | 用 LlamaIndex 重組整條管線，自訂 BM25 Retriever、重排 postprocessor，對照拼裝版 | Ollama、llama-index |
 | `08_pdf_parsing.ipynb` | 選讀：雙欄交錯、表格攤平、區塊偵測；MinerU 與 olmocr 的輸出長什麼樣 | pymupdf（不下載模型） |
 | `09_semantic_extraction_nq1d.ipynb` | 選讀：LLM 語意萃取索引卡（Pydantic）、合併 markdown vs NQ1D 多向量入口、句型撞車、三路 RRF 組合技 | Ollama；預設讀 `data/section_cards.jsonl` 快取，全部重跑約 4 分鐘 |
+| `10_qdrant_hybrid.ipynb` | 選讀：把 BM25 稀疏向量也存進 Qdrant，伺服器端 prefetch ＋ RRF 混合檢索、payload 索引過濾、依文件分組；對照 `qdrant/bm25` 內建斷詞的數字陷阱 | Ollama、Qdrant 伺服器 |
 
 **驗證環境**（2026-11-19，01–08 全部重跑通過；`09` 於 2026-11-30 執行；`02`～`04` 改成不 import `rag_utils` 後於 2026-12-06 重跑，數字不變）：Python 3.12.13、chromadb 1.5.9、llama-index-core 0.14.26、llama-index-embeddings-ollama 0.11.0、llama-index-llms-openai-like 0.9.0、sentence-transformers 6.3.0、transformers 5.23.0、torch 2.15.0、openai 3.55.1、rank-bm25 0.2.2、jieba 0.42.1、pymupdf 2.1、scikit-learn 1.9.1；Ollama `qwen2.5:3b`、`bge-m3`。
 
@@ -28,7 +29,7 @@ docker compose -f infra/compose.yml --profile m3 up -d qdrant   # 02～04 用；
 uv run jupyter lab modules/module-03-rag
 ```
 
-`02`～`04` 連 `.env` 的 `QDRANT_URL`（預設 `http://localhost:6333`），collection 名稱是 `m3_lab02`、`m3_lab03_0`～`3`、`m3_lab04`，重跑時會先刪掉同名的再建。`05` 以後的 `rag_utils` 仍用 Chroma（記憶體模式，不需要伺服器）。
+`02`～`04` 連 `.env` 的 `QDRANT_URL`（預設 `http://localhost:6333`），collection 名稱是 `m3_lab02`、`m3_lab03_0`～`3`、`m3_lab04`（`10` 用 `m3_hybrid`），重跑時會先刪掉同名的再建。`05` 以後的 `rag_utils` 仍用 Chroma（記憶體模式，不需要伺服器）。
 
 notebook 要從本資料夾開啟（讀的是相對路徑 `data/`；`05` 以後還會 `import rag_utils`）。
 
