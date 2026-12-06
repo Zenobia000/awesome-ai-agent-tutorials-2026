@@ -88,7 +88,12 @@ RRF(d) = Σ_每一路  1 / (60 + d 在這一路的名次)
 在兩路都排前面的文件會勝出。RRF 不保證每題都更好（兩路都錯時救不回來），它換來的是比較少大翻車。
 RRF 只有 5 行，套件也大多沒有獨立提供，所以本課自己寫；LlamaIndex 的 `QueryFusionRetriever(mode="reciprocal_rerank")` 結果相同。
 
-→ `04_hybrid_rrf.ipynb`
+**交給向量資料庫做**：Qdrant 可以在同一個點上存兩種向量，稠密的（bge-m3）和稀疏的（BM25，只記出現過的詞和權重）。
+查詢時用 `prefetch` 讓兩路各自取前幾名，再用 `RrfQuery` 在伺服器端合併，一次請求拿到結果，payload 過濾（例如只查現行版文件）也在同一次請求裡做完。
+BM25 的 IDF 交給伺服器算（`Modifier.IDF`），客戶端只算詞頻那一半，新增文件時不用重算整份語料。
+Qdrant 內建的 `qdrant/bm25` 可以省掉自己斷詞，但它的多語斷詞會丟掉純數字片段，`AUTH-1107` 和 `AUTH-1109` 會變得分不出來；錯誤碼多的語料還是自己斷詞比較穩。
+
+→ `04_hybrid_rrf.ipynb`、`10_qdrant_hybrid.ipynb`
 
 ## 5. 重排序與查詢處理
 
