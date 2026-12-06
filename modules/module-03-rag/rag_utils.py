@@ -1,4 +1,4 @@
-"""模組 3 共用的小工具：前幾本 notebook 做過的步驟，整理成函式給後面的 notebook 用。
+"""模組 3 共用的小工具：02～04 在 notebook 裡一步步寫過的步驟，整理成函式給 05 以後的 notebook 用。
 
     from rag_utils import load_docs, load_qa, chunk_docs, build_collection, ...
 

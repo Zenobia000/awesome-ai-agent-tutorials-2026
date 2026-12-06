@@ -27,7 +27,7 @@ ollama pull qwen2.5:3b && ollama pull bge-m3
 uv run jupyter lab modules/module-03-rag
 ```
 
-notebook 要從本資料夾開啟（讀的是相對路徑 `data/`，並 `import rag_utils`）。
+notebook 要從本資料夾開啟（讀的是相對路徑 `data/`；`05` 以後還會 `import rag_utils`）。
 
 ## 資料
 
@@ -57,7 +57,7 @@ notebook 要從本資料夾開啟（讀的是相對路徑 `data/`，並 `import 
 - `data/section_cards.jsonl`：`09` 用 `qwen2.5:3b` 為 113 個小節萃取的索引卡快取（模型原始輸出，含錯誤，教材刻意保留）。
 - `data/qa.jsonl`：38 題評估題庫（`question`、`answer`、`doc_ids`、`type`）。23 題靠關鍵字、15 題靠語意。
 - `data/parser_sample/`：*Attention Is All You Need* 第 8 頁 Table 2 的 pymupdf 與 olmocr 解析結果（論文首頁聲明允許學術用途重製表格），供 `08` 對照。
-- `rag_utils.py`：前幾本做過的步驟整理成的小函式（讀文件、切塊、建 Chroma collection、BM25、RRF、評估指標、帶重試的 `ask`）。
+- `rag_utils.py`：`02`～`04` 直接寫在 notebook 裡的步驟（讀文件、切塊、建 Chroma collection、BM25、RRF、評估指標），收成小函式給 `05` 以後用，外加帶重試的 `ask`。`02`～`04` 不 import 它，整條管線在 notebook 裡一步步看得到。
 
 ## 注意事項
 
