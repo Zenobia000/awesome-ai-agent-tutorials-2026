@@ -1,15 +1,15 @@
 # 模組 3：RAG 檢索增強生成
 
-先看模型對公司內部的事怎麼亂答，再用 Chroma 把文件塞給它；接著逐一加上分塊、混合檢索、重排序，最後用題庫量出每一步的效果。
+先看模型對公司內部的事怎麼亂答，再用 Qdrant 把文件塞給它（自帶網頁 dashboard，存進去的資料看得到）；接著逐一加上分塊、混合檢索、重排序，最後用題庫量出每一步的效果。
 原理（為什麼、名詞、常見坑、多模態 RAG 的取捨）寫在 [`00_concepts.md`](00_concepts.md)，notebook 直接用套件做事。
 
 | notebook | 做什麼 | 需要 |
 |---|---|---|
 | `00_concepts.md` | 原理紀要：embedding、分塊、BM25／RRF、重排、評估、PDF 解析、MinerU、RAG-Anything 的判斷 | 閱讀 |
 | `01_embeddings.ipynb` | bge-m3 向量、cosine、PCA 散點圖、KMeans 分群、相似不等於相關 | Ollama |
-| `02_first_rag.ipynb` | 沒有 RAG 時的幻覺 → Chroma 建索引、查詢、組 prompt → metadata 過濾擋掉舊版文件 | Ollama、chromadb |
-| `03_chunking.ipynb` | LlamaIndex 的固定長度 vs 依標題切 vs 補上下文，畫長度分布、比命中率 | Ollama、llama-index-core |
-| `04_hybrid_rrf.ipynb` | jieba＋rank_bm25 的關鍵字檢索、RRF 合併、LlamaIndex `QueryFusionRetriever` 對答案 | Ollama、rank-bm25、jieba |
+| `02_first_rag.ipynb` | 沒有 RAG 時的幻覺 → 自己算向量寫進 Qdrant、在 dashboard 看資料、查詢、組 prompt → payload 過濾擋掉舊版文件 | Ollama、Qdrant 伺服器 |
+| `03_chunking.ipynb` | LlamaIndex 的固定長度 vs 依標題切 vs 補上下文，畫長度分布、比命中率 | Ollama、Qdrant、llama-index-core |
+| `04_hybrid_rrf.ipynb` | jieba＋rank_bm25 的關鍵字檢索、RRF 合併、LlamaIndex `QueryFusionRetriever` 對答案 | Ollama、Qdrant、rank-bm25、jieba |
 | `05_rerank_and_query.ipynb` | cross-encoder 重排、名次變化圖、查詢改寫、HyDE、small-to-big | 下載重排模型約 470MB；GPU 可選 |
 | `06_rag_eval.ipynb` | **Lab 3**：Hit@k、MRR、規則版與 LLM 評審的答對率、錯誤歸因，基線 vs 最佳組合 | 同上；約 5～10 分鐘 |
 | `07_llamaindex.ipynb` | 用 LlamaIndex 重組整條管線，自訂 BM25 Retriever、重排 postprocessor，對照拼裝版 | Ollama、llama-index |
@@ -24,8 +24,11 @@
 uv sync --group m3
 cp .env.example .env
 ollama pull qwen2.5:3b && ollama pull bge-m3
+docker compose -f infra/compose.yml --profile m3 up -d qdrant   # 02～04 用；dashboard 在 http://localhost:6333/dashboard
 uv run jupyter lab modules/module-03-rag
 ```
+
+`02`～`04` 連 `.env` 的 `QDRANT_URL`（預設 `http://localhost:6333`），collection 名稱是 `m3_lab02`、`m3_lab03_0`～`3`、`m3_lab04`，重跑時會先刪掉同名的再建。`05` 以後的 `rag_utils` 仍用 Chroma（記憶體模式，不需要伺服器）。
 
 notebook 要從本資料夾開啟（讀的是相對路徑 `data/`；`05` 以後還會 `import rag_utils`）。
 
@@ -66,7 +69,7 @@ notebook 要從本資料夾開啟（讀的是相對路徑 `data/`；`05` 以後�
   - 或打破那個資料夾的硬連結：`d=.venv/lib/python3.*/site-packages/llama_index/core/_static/nltk_cache; cp -r $d $d.tmp && rm -rf $d && mv $d.tmp $d`
   本模組 notebook 用 `MarkdownNodeParser`、`TokenTextSplitter`，不受影響。
 
-- Chroma 一律用 `EphemeralClient`（只在記憶體）；`02` 示範 `PersistentClient` 時寫到暫存資料夾並刪除，不要把資料庫檔放進 repo。
+- Qdrant 的資料存在 Docker volume，關掉 notebook 也還在；不要另外把資料庫檔放進 repo。`rag_utils` 的 Chroma 一律用 `EphemeralClient`（只在記憶體）。
 - LlamaIndex 預設的 `SentenceSplitter` 需要 NLTK 資料；本模組改用 `MarkdownNodeParser` 與 `TokenTextSplitter`，不受影響。
 - `qwen2.5:3b` 當生成器與評審都不穩：同一題重跑可能從對變錯，當評審時與規則版的一致率不高。檢索指標（Hit@k、MRR）是確定的，答對率差一兩題不要過度解讀。
 - Ollama 被多人同時使用時偶爾逾時，`rag_utils.ask` 會自動重試；notebook 輸出裡的「第 1 次呼叫失敗」訊息就是這個。

@@ -41,7 +41,7 @@ cosine(a, b) = a·b / (|a| |b|)      先把每個向量除以自己的長度，c
 
 prompt 至少要有三條規則：只根據參考資料回答、找不到就說不知道、標出來源。
 
-**向量資料庫**做三件事：存向量、找最近鄰、依 metadata 過濾。本課用 Chroma（`pip install` 就能用、可存記憶體或資料夾）。
+**向量資料庫**做三件事：存向量、找最近鄰、依 metadata 過濾。本課 Lab 3-02～3-04 用 Qdrant（Docker 跑一個伺服器，自帶網頁 dashboard，能直接看每一筆向量和 payload）；3-05 以後的 `rag_utils` 用 Chroma（`pip install` 就能用、只放記憶體，不必開伺服器）。兩者概念相同：collection、向量、metadata（Qdrant 叫 payload）、過濾。
 找最近鄰在資料量大時用近似演算法（HNSW），用一點點準確度換大量速度。
 
 metadata 過濾很實用：真實文件庫一定有**舊版文件**，舊版跟新版「很像」，向量分不出來；建索引時標上 `status`，查詢時用 `where` 排除。

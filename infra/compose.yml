@@ -26,6 +26,19 @@ services:
     volumes: [chroma:/data]
     restart: unless-stopped
 
+  qdrant:                                   # M3-02～04 向量庫與 dashboard、M3-10 伺服器端混合檢索
+    image: qdrant/qdrant:${QDRANT_TAG:-v1.20.3}
+    profiles: ["m3", "all"]
+    ports:
+      - "${QDRANT_PORT:-6333}:6333"         # REST 與網頁 dashboard（/dashboard）
+      - "${QDRANT_GRPC_PORT:-6334}:6334"    # gRPC（Python 客戶端可選）
+    volumes: [qdrant:/qdrant/storage]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
   neo4j:                                    # M4 GraphRAG、旗艦專案拓撲
     image: neo4j:${NEO4J_TAG:-2026.10.2-community}
     profiles: ["m4", "all"]
@@ -73,6 +86,7 @@ services:
 volumes:
   ollama:
   chroma:
+  qdrant:
   neo4j:
   postgres:
   n8n:
