@@ -24,3 +24,6 @@ docs/slides/deck/assets/figures/logos/neo4j.svg
 /image.png
 /image copy.png
 modules/module-01-llm-local/data/gen_ship.png
+
+# Third-party report downloaded at runtime by M1-04 (not redistributable)
+modules/module-01-llm-local/data/kgi_tsmc_*.pdf
