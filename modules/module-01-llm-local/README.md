@@ -21,13 +21,13 @@
 | `01_tokens.ipynb` | 用 tiktoken 與 Qwen tokenizer 看切分、印出 BPE 合併規則、中英文 token 數比較、數 token 估費用。對話格式留到 07 再攤開。02 只送 `messages` | 下載 Qwen tokenizer（數 MB） |
 | `02_chat_api.ipynb` | Chat API：`messages`、system、溫度、記不住對話與越聊越貴、`finish_reason`、串流、Responses API。只打雲端。攤平留到 07 | `CLOUD_API_KEY` |
 | `03_dual_track.ipynb` | Lab 1：雲端優先、失敗自動退回本地的客戶端，成品是 `course_utils/llm.py` | Ollama；雲端金鑰選填 |
-| `04_multimodal_api.ipynb` | 圖片放進 messages、圖片 token、把圖餵給模型、生成圖片、文字轉語音、雲端轉錄；財報 PDF（Step 13～16）：pymupdf 只讀得到文字層，整份 PDF 放進 `content` 連圖表數字都讀得到，再用 Pydantic 擷取成結構化資料。本機 Whisper（Step 9、10）是選讀 | `OPENAI_API_KEY` 選填；選讀才下載 whisper-tiny 約 150MB |
+| `04_multimodal_api.ipynb` | 圖片放進 messages、圖片 token、把圖餵給模型、生成圖片、文字轉語音、雲端轉錄；財報 PDF（Step 13～16）：執行時下載凱基的台積電報告，pymupdf 只讀得到文字層；整份 PDF 放進 `content` 會讀錯密集表格，改送單頁高解析度圖、用 Pydantic 擷取，再用四季加總對全年對帳。本機 Whisper（Step 9、10）是選讀 | `OPENAI_API_KEY` 選填；Step 13 下載約 2MB 的 PDF（不進 git）；選讀才下載 whisper-tiny 約 150MB |
 | `05_providers.ipynb` | 換 base_url 連 Ollama／OpenRouter／DeepSeek／OpenAI，Ollama 原生 API，Anthropic 格式對照與延遲圖 | Ollama；各家金鑰選填 |
 | `06_litellm_and_cost.ipynb` | LiteLLM `completion()` 一個函式打四家、統一回應與錯誤型別、`Router` fallback；查價目表、手算費用對帳 `completion_cost()`、推理 token 與 `reasoning_effort` 的費用差、中英文／輸入輸出／長對話的費用圖、預算追蹤器、LiteLLM Proxy 是什麼 | Ollama；各家金鑰選填（有 OpenAI 金鑰時最多 8 次 `gpt-5.4-nano` 雲端呼叫，花費不到 0.01 美元） |
 | `07_huggingface.ipynb` | Hugging Face 入門：Hub 查模型與 model card、gated 與 `HF_TOKEN`、只下載 `config.json` 比四種尺寸、本機快取與大小圖、tokenizer／model／`pipeline` 對話、參數分布圖、`safetensors`、`datasets` 的 `map` 與切分、`peft`／`accelerate` 的位置、HF vs Ollama | 網路；下載約 1GB（與 08 共用快取）、ag_news 約 20MB |
 | `08_next_token.ipynb` | 打開 Qwen2.5-0.5B 看 logits 與 top-k 機率；`generate()` 調溫度、top-p；畫真實模型的 attention 熱圖；看幻覺 | 下載約 1GB；GPU 可選 |
 
-**驗證環境**（2026-11-19 全部重跑通過；`04` 的 Step 13～16 於 2026-12-06 用 `gpt-5.4-nano` 執行，8 個欄位全對）：Python 3.12.13、openai 3.55.1、tiktoken 0.14.0、huggingface_hub 2.4.0、transformers 5.23.0、datasets 5.2.0、safetensors 0.8.0、peft 0.21.3、accelerate 1.16.0、torch 2.15.0、litellm 1.110.1、requests 2.34.2；Ollama 0.40.16（qwen2.5:3b）。
+**驗證環境**（2026-11-19 全部重跑通過；`04` 的 Step 13～16 於 2026-12-06 用 `gpt-5.4-nano` 執行：整份 PDF 讀錯，單頁高解析度＋`reasoning_effort="low"` 三欄全對、對帳一致）：Python 3.12.13、openai 3.55.1、tiktoken 0.14.0、huggingface_hub 2.4.0、transformers 5.23.0、datasets 5.2.0、safetensors 0.8.0、peft 0.21.3、accelerate 1.16.0、torch 2.15.0、litellm 1.110.1、requests 2.34.2；Ollama 0.40.16（qwen2.5:3b）。
 
 ## 準備
 
