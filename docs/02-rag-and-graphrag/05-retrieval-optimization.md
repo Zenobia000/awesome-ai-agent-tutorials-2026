@@ -401,12 +401,37 @@ flowchart LR
 
 | 名稱 | 定位 | 什麼時候選它 | 授權／狀態（2026-11） |
 |---|---|---|---|
-| LangChain（本課主線） | 整合生態＋Agent 外殼 | 要大量整合，之後還要接 LangGraph | MIT；`langchain` 1.5.0，舊 retriever 移到 `langchain_classic` |
+| LangChain（本課 agent 主線，模組五） | 整合生態＋Agent 外殼 | 要大量整合，之後還要接 LangGraph | MIT；`langchain` 1.5.0，舊 retriever 移到 `langchain_classic` |
 | LlamaIndex | 以資料與索引為中心 | 重點在文件解析、切分、索引策略 | MIT；v0.14.26，公司重心已轉向 LlamaParse |
 | Haystack | 元件化、可控的生產管線 | 要型別清楚、好測試的 pipeline | Apache-2.0；已進 3.x |
 | RAGFlow | 開箱即用的 RAG 平台 | 不寫程式，要 Web UI 與深度文件解析 | Apache-2.0；v1.0.0，Docker 部署，吃記憶體 |
 
 選擇原則很單純：要快速做出可用版本、要接多種資料來源，用框架；要客製每一步、要除錯、要把檢索包成 agent 的工具，用零件拼裝。第三部的 agent 會把本章的檢索管線當成一個工具呼叫，到那時候你會希望每一步都看得見、改得動。
+
+### LangChain 與 LlamaIndex 差在哪
+
+這兩個最常被拿來比較：都是 MIT 授權的 Python 框架，也都能做 RAG 和 agent。差別在出發點。LlamaIndex 從**資料**出發，先問文件怎麼讀、怎麼切、怎麼建索引，查詢是最後一步；LangChain 從**模型呼叫**出發，先問模型、工具、狀態怎麼接起來，RAG 只是它的一種用法。
+
+本課的分工就照這個差別：模組三的檢索管線用 LlamaIndex（`03`、`04`、`07`），模組五的 agent 用 LangChain 與 LangGraph。
+
+| 比較點 | LlamaIndex | LangChain |
+|---|---|---|
+| 出發點 | 資料與索引 | 模型呼叫、工具、agent 流程 |
+| 核心物件 | Document → Node → Index → QueryEngine | Document、Retriever、`create_agent`、工具 |
+| 切分 | NodeParser 家族，例如 `MarkdownNodeParser`、`SemanticSplitterNodeParser`；切出的 Node 記得前後是誰 | `langchain-text-splitters`，例如 `RecursiveCharacterTextSplitter`、`MarkdownHeaderTextSplitter`；語意切分的 `SemanticChunker` 已停止維護 |
+| metadata | 預設跟著文字一起 embed，可用 `excluded_embed_metadata_keys` 排除 | 存在 `metadata` 欄位，不會自動拼進要 embed 的文字，要自己拼 |
+| 混合檢索與重排 | `QueryFusionRetriever` 內建 RRF；重排是 node postprocessor | 1.x 主套件不再提供；舊的 `EnsembleRetriever` 等 retriever 搬到 `langchain_classic` |
+| RAG 怎麼寫 | 一個 QueryEngine 包完：檢索、組 prompt、生成 | 把檢索包成工具交給 `create_agent`，或自己寫兩步：先檢索，再呼叫模型 |
+| agent | Workflows（repo 已改名 `llama-agents`），定位是「以文件為中心的 agent」 | `create_agent` 跑在 LangGraph 上，有 checkpoint、人工審核、middleware |
+| 現況（2026-11） | v0.14.26；公司重心轉向 LlamaParse，開源框架保留為工具箱 | `langchain` 1.5.0、LangGraph 1.2.22，是本課 agent 的底層 |
+
+怎麼選：
+
+- **主要工作是把一堆文件變成查得到的知識庫**，時間花在解析、切分、調索引，選 LlamaIndex，幾行就有一條能跑的管線。
+- **主要工作是 agent**，檢索只是其中一個工具，還要 checkpoint、人工審核、多步流程，選 LangChain／LangGraph。
+- **兩個可以一起用，不必二選一。** 用 LlamaIndex 建好 QueryEngine，寫一個函式呼叫它，再註冊成 LangChain 的工具交給 agent。本課走的就是這條路：模組三做好的檢索，到模組五變成 agent 手上的一個工具。
+
+最後提醒一件實務上的事：兩個框架都改版很快，import 路徑常搬家。LangChain 1.0 把舊 retriever 移到 `langchain_classic`，LlamaIndex 0.10 起拆成 `llama-index-core` 加各家整合套件。網路上的範例跑不動，八成是版本對不上，先看範例寫於哪一版再抄。
 
 上線前最常見的四個坑，都是本章某一節的反面：
 

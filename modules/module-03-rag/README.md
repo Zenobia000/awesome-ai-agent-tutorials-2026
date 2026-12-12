@@ -16,6 +16,7 @@
 | `08_pdf_parsing.ipynb` | 選讀：雙欄交錯、表格攤平、區塊偵測；MinerU 與 olmocr 的輸出長什麼樣 | pymupdf（不下載模型） |
 | `09_semantic_extraction_nq1d.ipynb` | 選讀：LLM 語意萃取索引卡（Pydantic）、合併 markdown vs NQ1D 多向量入口、句型撞車、三路 RRF 組合技 | Ollama；預設讀 `data/section_cards.jsonl` 快取，全部重跑約 4 分鐘 |
 | `10_qdrant_hybrid.ipynb` | 選讀：把 BM25 稀疏向量也存進 Qdrant，伺服器端 prefetch ＋ RRF 混合檢索、payload 索引過濾、依文件分組；對照 `qdrant/bm25` 內建斷詞的數字陷阱 | Ollama、Qdrant 伺服器 |
+| `11_multimodal_rag.ipynb` | 選讀：圖裡的數字先寫成文字，放進同一座文字索引；對照「只有內文」會落空 | 看圖要 OpenAI 金鑰（沒有就用事先對過的描述）；embedding 走 `course_utils.embed` |
 
 **驗證環境**（2026-11-19，01–08 全部重跑通過；`09` 於 2026-11-30 執行；`02`～`04` 改成不 import `rag_utils` 後於 2026-12-06 重跑，數字不變）：Python 3.12.13、chromadb 1.5.9、llama-index-core 0.14.26、llama-index-embeddings-ollama 0.11.0、llama-index-llms-openai-like 0.9.0、sentence-transformers 6.3.0、transformers 5.23.0、torch 2.15.0、openai 3.55.1、rank-bm25 0.2.2、jieba 0.42.1、pymupdf 2.1、scikit-learn 1.9.1；Ollama `qwen2.5:3b`、`bge-m3`。
 
@@ -78,7 +79,7 @@ notebook 要從本資料夾開啟（讀的是相對路徑 `data/`；`05` 以後�
 
 ## 對應投影片
 
-「RAG 是什麼」「搭橋：改輸入還是改權重」「RAG 離線與在線兩條鏈路」「向量空間與 metadata 過濾」「固定長度切分的截斷」「依標題切分並保留章節」「語義切分 vs 代理切分」「補背景讓檢索失敗率下降」「BM25 與向量的盲區」「混合檢索與重排」「RRF 怎麼算」「重排漏斗與模型」「雙塔與 Cross-Encoder」「父子片段：小的找、大的回」「文件轉問答：多開搜尋入口」「組合技：語意萃取接 NQ1D」「NQ1D 的陷阱：句型撞車」「萃取與 NQ1D 的實測」「PDF 表格：轉成 Markdown」「Lab 3 架構」「Lab 3 切分與入庫」「Lab 3 檢索到組裝」「RAG 常見踩坑」「面試：RAG 檢索」
+「RAG 是什麼」「搭橋：改輸入還是改權重」「RAG 離線與在線兩條鏈路」「向量空間與 metadata 過濾」「固定長度切分的截斷」「依標題切分並保留章節」「語義切分 vs 代理切分」「補背景讓檢索失敗率下降」「BM25 與向量的盲區」「混合檢索與重排」「RRF 怎麼算」「重排漏斗與模型」「雙塔與 Cross-Encoder」「父子片段：小的找、大的回」「文件轉問答：多開搜尋入口」「組合技：語意萃取接 NQ1D」「NQ1D 的陷阱：句型撞車」「萃取與 NQ1D 的實測」「PDF 表格：轉成 Markdown」「多模態 RAG：先把區塊拆出來」「Lab 3 架構」「Lab 3 切分與入庫」「Lab 3 檢索到組裝」「RAG 常見踩坑」「面試：RAG 檢索」
 
 ---
 

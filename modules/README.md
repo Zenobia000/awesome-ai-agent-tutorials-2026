@@ -55,7 +55,7 @@ Ollama 安裝與設定見 [infra/services/ollama.md](../infra/services/ollama.md
 |---|---|
 | **M1 LLM 底層與本地環境** | 檔名順序就是上課順序：01 token · 02 對話 API · 03 雙軌客戶端 · 04 多模態 · 05 換供應商 · 06 費用 · 07 Hugging Face · 08 打開 0.5B 看下一個 token。地端 demo 以 1050 Ti／1060 6GB 為準，更小的顯卡用 Colab |
 | **M2 提示詞與結構化輸出** | 00 原理 · 01 好 prompt 與壞 prompt · 02 CoT 與 chaining · 03 結構化輸出（Pydantic） · 04 prompt injection 攻防 · 05 Lab 2 Text2SQL · 06 用標註資料評估 prompt |
-| **M3 RAG** | 00 原理（含 PDF 解析、MinerU、多模態 RAG、RAG-Anything 導讀） · 01 embedding · 02 第一個 RAG（Chroma） · 03 分塊策略 · 04 BM25＋向量＋RRF · 05 重排序與查詢改寫 · 06 Lab 3 評估 · 07 LlamaIndex · 08 PDF 解析（選讀） |
+| **M3 RAG** | 00 原理（含 PDF 解析、MinerU、多模態 RAG、RAG-Anything 導讀） · 01 embedding · 02 第一個 RAG（Chroma） · 03 分塊策略 · 04 BM25＋向量＋RRF · 05 重排序與查詢改寫 · 06 Lab 3 評估 · 07 LlamaIndex · 08 PDF 解析（選讀） · 09 語意萃取（選讀） · 10 Qdrant 混合（選讀） · 11 多模態 RAG（選讀） |
 | **M4 GraphRAG** | 00 原理 · 01 LLM 抽三元組 · 02 networkx 多跳查詢 · 03 Neo4j 與 Cypher · 04 圖檢索 vs 向量檢索 |
 | **M5 Agent** | 00 原理：agent、狀態圖、harness · 01 **手寫 ReAct** · 02 **手寫 function calling 迴圈** · 03 RAG 當工具 · 04 Lab 5-A 狀態與 checkpoint（LangGraph） · 05 Lab 5-B 人工審批 · 06 Lab 5-C harness（deepagents） · 07 OpenAI Agents SDK · 08 Claude Agent SDK · 09 多 agent 何時值得：同一任務的四種拆法 · 10 框架地圖 |
 | **M6 LoRA** | 00 原理 · 01 PEFT 微調 Qwen2.5-0.5B · 02 合併權重、匯出給 Ollama · 03 什麼時候不該微調（選讀） |
